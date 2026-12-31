@@ -121,8 +121,11 @@ function mountStudy(host,work,ask,save) {
   const on = (event,fn)=>viewer.addEventListener(event,fn,{signal:controller.signal});
   const get = selector=>viewer.querySelector(selector);
   const prose = (text,cl)=>studyProse(work,text,cl);
-  const button = (action,label,icon='',cl='',n=-1,disabled=false) =>
-    `<button type="button" class="btn ${cl}" data-study="${action}" data-n="${n}" ${disabled?'disabled':''}>${icon?I(icon,16):''}${esc(label)}</button>`;
+  const button = (action,label,icon='',cl='',n=-1,disabled=false) => {
+    const shortcut=action==='back'?'ArrowLeft':action==='next'?'ArrowRight':'';
+    const attrs=disabled ? ' disabled' : shortcut ? ` aria-keyshortcuts="${shortcut}" title="${esc(label)}（${action==='back'?'←':'→'}）"` : '';
+    return `<button type="button" class="btn ${cl}" data-study="${action}" data-n="${n}"${attrs}>${icon?I(icon,16):''}${esc(label)}</button>`;
+  };
   const count = (group,flag)=>group.filter(i=>s.answers[i].flag===flag).length;
   const related = k=>ids.filter(i=>qs[i].key===k.name);
   const filtered = ()=>s.retry.length ? s.retry : ids.filter(i=>
@@ -259,7 +262,8 @@ function mountStudy(host,work,ask,save) {
     if (a.stage==='done') hint=enter+' '+nextLabel;
     else if (a.stage==='self') hint=submit+' 完成自评';
     else if (q.kind==='choice') hint=`<kbd>1–${q.options.length}</kbd> 选择 · ${enter} 提交`;
-    else hint=submit+(q.kind==='short'?' 对照自评':' 提交');
+    else if (q.kind==='blank') hint=enter+' 提交';
+    else hint=submit+' 对照自评';
     return '<span class="sr-keys">'+hint+'</span>';
   }
   function practice() {
@@ -405,10 +409,20 @@ function mountStudy(host,work,ask,save) {
   on('keydown',e=>{
     if (s.tab!=='practice' || e.defaultPrevented || e.isComposing || e.keyCode===229 ||
         e.altKey || e.shiftKey || e.repeat || e.target.closest('button,summary,select,a,[contenteditable]')) return;
-    if (e.key!=='Enter' && !/^[1-9]$/.test(e.key)) return;
+    const direction=e.key==='ArrowLeft'?'back':e.key==='ArrowRight'?'next':'';
+    if (!direction && e.key!=='Enter' && !/^[1-9]$/.test(e.key)) return;
     const group=filtered();
     if (!group.includes(s.index) || (s.finish && !pending(group).length)) return;
     const q=qs[s.index], a=s.answers[s.index], command=e.ctrlKey || e.metaKey;
+    if (direction) {
+      // Leave text cursors and native radio-group navigation to the browser.
+      if (command || e.target.closest('input,textarea')) return;
+      const control=get(`[data-study="${direction}"]`);
+      if (!control || control.disabled) return;
+      e.preventDefault();
+      dispatch(direction);
+      return;
+    }
     if (e.key!=='Enter') {
       if (q.kind!=='choice' || a.stage!=='edit' || command) return;
       const index=Number(e.key)-1;

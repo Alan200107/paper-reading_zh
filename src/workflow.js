@@ -40,18 +40,35 @@ function addRows(rows,fail=[],opts=importOptions()){
  else toast(`已添加 ${tasks.length} 个来源${opts.separate&&tasks.length>1?'，可在左上角切换笔记本':''}`)
  if(opts.auto&&tasks.length&&!manualMode())return runReading(tasks)
 }
+function reviewList(guide){
+ return '<ul>'+guide.issues.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>'
+}
+actions.reviewIssues=()=>{
+ const guide=activeGuide()
+ if(!Array.isArray(guide?.issues)||!guide.issues.length)return
+ dialog(guide.issues.length+' 项待核对','<div class="reviewList">'+reviewList(guide)+'</div>',
+  btn('关闭','close')+btn('打开精读','view','BookOpen','primary',guide.id))
+}
+function guideControls(guide,compact=false){
+ const labels={study:'开始精读',map:'导图',cards:'闪卡',report:'报告'}
+ const controls=Object.entries(labels).map(([k,label])=>{
+  const w=k==='study'?guide:guide.group&&B.works.find(x=>x.group===guide.group&&x.type===k)
+  if(!w)return ''
+  return btn(compact||k==='study'?label:themes[k][0],'view',themes[k][1],k==='study'?(compact?'readFirst':'primary'):'',w.id)
+ }).join('')
+ const n=Array.isArray(guide.issues)?guide.issues.length:0
+ if(compact)return controls+(n?btn(n+' 项待核对','reviewIssues','TriangleAlert','reviewChip'):'')
+ const issue=n?`<details class="reviewNotice"><summary>${I('TriangleAlert',16)}${n} 项待核对${I('ChevronDown',15)}</summary>${reviewList(guide)}</details>`:''
+ return '<div class="row guideRow wrap">'+controls+'</div>'+issue
+}
 function guideBlock(){
  const guide=activeGuide(),sources=selected()
- if(!guide&&!sources.length)return ''
+ if(!sources.length)return ''
  const warning=sources.find(s=>s.readError)?.readError
  const pending=readingBusy?.tasks.some(t=>t.book===B)
- const issue=guide?.issues?.length?`<details class="reviewNotice"><summary>${I('TriangleAlert',16)}${guide.issues.length} 项待核对${I('ChevronDown',15)}</summary><ul>${guide.issues.map(i=>'<li>'+esc(i)+'</li>').join('')}</ul></details>`:''
- const controls=guide?['study','map','cards','report'].map(k=>{
-  const w=B.works.find(x=>x.group===guide.group&&x.type===k)
-  return w?btn(k==='study'?'开始精读':themes[k][0],'view',themes[k][1],k==='study'?'primary':'',w.id):''
- }).join(''):''
- return `${warning&&!pending?'<p class="hint danger">上次精读未完成。'+esc(warning)+'</p>':''}
- ${controls?'<div class="row guideRow wrap">'+controls+'</div>'+issue:!pending?'<div class="guideRow">'+btn(sources.length>1?'逐篇精读':'一键精读','study','BookOpen')+'</div>':''}`
+ const note=warning&&!pending?'<p class="hint danger">上次精读未完成。'+esc(warning)+'</p>':''
+ if(guide)return note+(B.turns.length?'':guideControls(guide))
+ return note+(pending?'':'<div class="guideRow">'+btn(sources.length>1?'逐篇精读':'一键精读','study','BookOpen')+'</div>')
 }
 function readingRequest(task,i=0,n=1){
  const {book,source,profile}=task

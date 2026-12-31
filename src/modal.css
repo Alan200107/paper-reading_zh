@@ -4,8 +4,9 @@
 .inlineConfirm .btn.danger{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 8%,var(--panel))}
 .inlineConfirm .btn.danger:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--panel))}
 
-.reviewNotice{--notice:#865311;background:color-mix(in srgb,#eba62e 12%,var(--panel));color:var(--notice);border:1px solid color-mix(in srgb,#d49a32 40%,var(--line));border-radius:12px;margin-bottom:14px;font-size:13px;line-height:1.7}
-.dark .reviewNotice{--notice:#f4d08a}
+.reviewNotice,#checkMsg:is([data-status="conflict"],[data-status="protected"]){--notice:#865311;background:color-mix(in srgb,#eba62e 12%,var(--panel));color:var(--notice);border:1px solid color-mix(in srgb,#d49a32 40%,var(--line))}
+.dark .reviewNotice,.dark #checkMsg{--notice:#f4d08a}
+.reviewNotice{border-radius:12px;margin-bottom:14px;font-size:13px;line-height:1.7}
 .reviewNotice summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:560;border-radius:inherit}
 .reviewNotice summary::-webkit-details-marker{display:none}
 .reviewNotice summary svg:last-child{margin-left:auto}
@@ -14,15 +15,19 @@
 .reviewNotice li+li{margin-top:5px}
 .reviewNotice li::marker{color:var(--notice)}
 
+#checkMsg:is([data-status="new"],[data-status="created"],[data-status="updated"],[data-status="unchanged"]){color:var(--green);background:var(--soft);border:1px solid color-mix(in srgb,var(--green) 25%,var(--line))}
 .archiveSteps,#archiveButtons .archiveChoose,#archiveButtons .archiveEdit{display:none}
 @media(max-width:760px){
- .archiveSteps{display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,14px);flex-shrink:0;list-style:none;margin:0;padding:11px 8px;border-bottom:1px solid var(--line);font-size:clamp(11px,3.3vw,13px)}
- .archiveSteps li{display:flex;align-items:center;gap:4px;color:var(--muted);white-space:nowrap}
- .archiveSteps li span{display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--tint);font-weight:600;font-variant-numeric:tabular-nums}
+ .archiveSteps{display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,14px);flex-shrink:0;list-style:none;margin:0;padding:3px 8px;border-bottom:1px solid var(--line);font-size:clamp(11px,3.3vw,13px)}
+ .archiveSteps li{display:flex;align-items:center;white-space:nowrap}
+ .archiveSteps button{gap:4px;padding-inline:4px;min-height:40px;color:var(--green)}
+ .archiveSteps button:enabled:hover{background:var(--soft)}
+ .archiveSteps button span{display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
  .archiveSteps li svg{margin-left:3px;color:var(--sub)}
- .archiveSteps li[aria-current]{font-weight:600;color:var(--green)}
- .archiveSteps li[aria-current] span{color:white;background:var(--accent)}
- .archiveSteps .done span{color:var(--green);background:var(--soft)}
+ .archiveSteps button:disabled{opacity:1;color:var(--muted)}
+ .archiveSteps button:disabled span{background:var(--tint)}
+ .archiveSteps button[aria-current]{font-weight:600;color:var(--green)}
+ .archiveSteps button[aria-current] span{color:white;background:var(--accent)}
  .archiveGrid[data-step="1"] .archiveMain,.archiveGrid[data-step="2"] .archiveSide,
  #archiveButtons[data-step="1"] .archivePreview{display:none}
  .archiveGrid .archiveSide{max-height:none;overflow:visible}

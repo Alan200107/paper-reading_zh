@@ -25,6 +25,10 @@ class Element {
   }
   replaceChildren(child){this.child=child}
   querySelector(id) {
+    if (id==='[data-study="back"]' || id==='[data-study="next"]') {
+      const control=this.innerHTML.match(new RegExp('<button [^>]*'+id.slice(1,-1)+'[^>]*>'));
+      return control ? {disabled:control[0].includes('disabled')} : null;
+    }
     if(!this.nodes.has(id)) this.nodes.set(id,new Element());
     return this.nodes.get(id);
   }
@@ -104,6 +108,10 @@ assert.deepEqual(Array.from(work.progress.wrong),[0,2]);
 view.click('tab',3);
 view.click('retry');
 assert.equal(work.progress.index,0);
+assert(view.key('ArrowRight'));
+assert.equal(work.progress.index,2);
+assert(view.key('ArrowLeft'));
+assert.equal(work.progress.index,0);
 assert(!view.innerHTML.includes('辨析'));
 assert.deepEqual(Array.from(work.progress.wrong),[0,2]);
 view.change('[data-choice]',{value:'1',checked:true});
@@ -141,14 +149,36 @@ host.closest=selector=>selector==='.dialogBody'?scrollBody:null;
 close=open();view=host.child;
 assert.equal(scrollBody.scrollTop,0);
 assert(!view.key('1'));
+assert(!view.key('ArrowRight'));
 view.click('tab',2);
 assert(view.focused);
 assert.match(view.innerHTML,/1–3/);
+assert.match(view.innerHTML,/aria-keyshortcuts="ArrowRight"/);
+assert(!view.key('ArrowLeft'));
+const nativeControl=tag=>({closest:selectors=>selectors.split(',').includes(tag)});
+for(const target of ['input','textarea','select','button','summary','[contenteditable]']){
+  assert(!view.key('ArrowRight',{target:nativeControl(target)}));
+}
+for(const modifier of ['ctrlKey','metaKey','isComposing','repeat','defaultPrevented','altKey','shiftKey']){
+  assert(!view.key('ArrowRight',{[modifier]:true}));
+}
+assert(!view.key('ArrowRight',{keyCode:229}));
+assert.equal(work.progress.index,0);
 assert(!view.key('4'));
 assert(!view.key('1',{ctrlKey:true}));
 assert(!view.key('1',{target:{closest:()=>true}}));
 assert(view.key('2'));
 assert.equal(view.querySelector('[data-choice][value="1"]').checked,true);
+assert.equal(work.progress.answers[0].value,'1');
+assert(!view.key('ArrowRight',{target:nativeControl('input')}));
+assert.equal(work.progress.index,0);
+assert(view.key('ArrowRight'));
+assert.equal(work.progress.index,1);
+assert.match(view.innerHTML,/aria-keyshortcuts="ArrowLeft"/);
+view.write('C');
+assert(!view.key('ArrowLeft',{target:nativeControl('input')}));
+assert.equal(work.progress.index,1);
+assert(view.key('ArrowLeft'));
 assert.equal(work.progress.answers[0].value,'1');
 assert(!view.key('Enter',{isComposing:true}));
 assert(!view.key('Enter',{keyCode:229}));
@@ -162,13 +192,19 @@ scrollBody.scrollTop=200;
 assert(view.key('Enter'));
 assert.equal(scrollBody.scrollTop,0);
 assert.equal(work.progress.index,1);
-assert.match(view.innerHTML,/Ctrl.*⌘.*Enter/);
+assert.match(view.innerHTML,/<kbd>Enter<\/kbd> 提交/);
+assert.doesNotMatch(view.innerHTML,/Ctrl|⌘/);
+assert.equal(work.progress.answers[1].value,'C');
 assert(view.querySelector('[data-draft]').focused);
 assert(!view.key('3'));
 view.write('CSV');
-assert(view.key('Enter',{ctrlKey:true}));
+assert(view.key('Enter',{target:nativeControl('input')}));
+assert.equal(work.progress.answers[1].flag,1);
 assert(view.key('Enter'));
+assert.match(view.innerHTML,/Ctrl.*⌘.*Enter/);
+assert(!view.key('ArrowRight'));
 view.write('长答');
+assert(!view.key('ArrowLeft',{target:nativeControl('textarea')}));
 assert(!view.key('Enter'));
 assert(view.key('Enter',{metaKey:true}));
 assert.equal(work.progress.answers[2].stage,'self');
@@ -178,10 +214,17 @@ assert.equal(work.progress.answers[2].stage,'done');
 assert(view.key('Enter'));
 assert.match(view.innerHTML,/本轮掌握 3 \/ 3/);
 assert(!view.key('Enter'));
+assert(!view.key('ArrowLeft'));
 view.change('[data-filter]',{dataset:{filter:'key'},value:'0'});
+assert.equal(work.progress.index,0);
+assert(view.key('ArrowRight'));
+assert.equal(work.progress.index,1);
+assert(view.key('ArrowRight'));
+assert.match(view.innerHTML,/本轮掌握 2 \/ 2/);
 view.change('[data-filter]',{dataset:{filter:'kind'},value:'short'});
 assert.match(view.innerHTML,/没有题目/);
 assert(!view.key('Enter'));
+assert(!view.key('ArrowRight'));
 close();
 assert(!view.events.keydown);
 console.log('Study checks passed');

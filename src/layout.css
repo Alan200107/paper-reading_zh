@@ -1,3 +1,78 @@
+/* Top navigation and its responsive breakpoints */
+.top{height:60px;display:flex;align-items:center;padding:0 20px;flex-shrink:0;gap:8px}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(16vw,220px)}
+.brand{flex-shrink:0;font-size:19px;font-weight:660;letter-spacing:-.6px;gap:8px;padding:4px 8px 4px 4px}
+.logo{width:30px;height:30px}
+.separator{width:1px;height:18px;background:color-mix(in srgb,var(--muted) 22%,transparent);margin:0 4px}
+.bookSelect{overflow:hidden;font-size:15px;font-weight:540;gap:6px;min-width:45px;padding:6px 9px}
+.bookSelect span{max-width:32vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.bookSelect svg,.account .i{color:var(--muted);width:15px}
+.topadd{border-radius:30px;padding:7px 13px;flex-shrink:0;background:transparent}
+.topadd:hover:not(:disabled){background:var(--panel);border-color:var(--line)}
+.top>.iconbutton{color:var(--muted);border-radius:50%}
+.top>.iconbutton:hover{background:var(--panel);color:var(--green)}
+.top>.iconbutton svg{width:18px;height:18px}
+.account{font-size:13px;font-weight:540;padding:6px 11px 6px 10px;border-radius:30px;border:1px solid var(--line);background:var(--panel);flex-shrink:0;box-shadow:var(--shadow)}
+.account.is-ok{border-color:color-mix(in srgb,var(--green) 24%,var(--line))}
+.account.is-warn{background:color-mix(in srgb,#d99836 10%,var(--panel));border-color:color-mix(in srgb,#d99836 32%,var(--line))}
+.account:hover{background:var(--tint);color:var(--green)}
+
+.top .obsidian{border-radius:30px;flex-shrink:0;padding:7px 13px;box-shadow:var(--shadow)}
+.top .obsidian:hover{color:#7047bf;background:color-mix(in srgb,#9565db 9%,var(--panel));border-color:color-mix(in srgb,#9565db 34%,var(--line))}
+.dark .top .obsidian:hover{color:#b9a1f7;border-color:color-mix(in srgb,#b9a1f7 38%,var(--line))}
+.top .account span:not(.dot){max-width:min(18vw,158px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.top .logo path:nth-child(1){fill:var(--accent)}
+.top .logo path:nth-child(2){fill:color-mix(in srgb,var(--accent) 77%,#26dbad)}
+.top .logo path:nth-child(3){fill:color-mix(in srgb,var(--accent) 42%,white)}
+#topMore{display:none}
+.actionSheet{width:min(368px,94vw)}
+.actionSheet .dialogBody{padding:8px}
+.moreList{display:grid;gap:2px}
+.moreList .btn{justify-content:flex-start;padding:13px 15px;gap:13px;font-size:15px;border:0}
+.moreList .i{color:var(--muted);width:19px;height:19px}
+@media(min-width:1600px){.top{height:66px}}
+@media(max-width:1210px){.top{height:56px;padding:0 14px}}
+@media(max-width:1160px){
+ .topadd span{display:none}
+ .topadd{padding:7px;border-radius:50%}
+ .top{gap:6px}
+}
+@media(max-width:1000px){
+ .brand span{font-size:18px}
+ .bookSelect span{max-width:26vw}
+}
+@media(max-width:760px){
+ .top .obsidian{padding:6px}
+ .top .obsidian span{display:none}
+}
+@media(max-width:650px){
+ .top{padding-inline:10px;gap:4px;height:52px}
+ .brand{padding-inline:2px}
+ .brand span,.top>.separator{display:none}
+ .logo{width:28px;height:28px}
+ .account{font-size:12px;gap:5px;padding:5px 9px}
+ .bookSelect{gap:3px;padding-inline:4px}
+ .bookSelect span{max-width:28vw}
+ .top .i{width:17px;height:17px}
+}
+@media(max-height:760px) and (min-width:651px){.top{height:54px}}
+@media(max-width:520px){
+ .top{height:56px;padding-inline:10px 6px;gap:6px}
+ .top .brand,.top .space,.top .topadd,.top>.iconbutton:not(#topMore){display:none}
+ .bookSelect{flex:1;justify-content:flex-start;min-width:0;height:40px;gap:5px;font-weight:600}
+ .bookSelect span{max-width:none}
+ .top .obsidian{width:36px;height:36px}
+ .top .account{min-height:36px}
+ .top .account span:not(.dot){max-width:25vw}
+ #topMore{display:inline-flex;width:38px;height:40px;color:var(--ink)}
+ #topMore svg{width:21px;height:21px}
+}
+@media(max-width:365px){
+ .top{gap:4px;padding-left:7px}
+ .account .i{display:none}
+}
+
 /* The whole gap is a drag target. The handle remains visible at rest. */
 .splitter {
  display:grid;place-items:center;cursor:col-resize;touch-action:none;
@@ -14,11 +89,6 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 :is(.dialogBody,.archiveSide)::-webkit-scrollbar{width:6px;height:6px}
 :is(.dialogBody,.archiveSide)::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 26%,transparent);border-radius:99px}
 :is(.dialogBody,.archiveSide)::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 48%,transparent)}
-.top .brand{flex-shrink:0}
-.top .logo path:nth-child(1){fill:var(--accent)}
-.top .logo path:nth-child(2){fill:color-mix(in srgb,var(--accent) 77%,#26dbad)}
-.top .logo path:nth-child(3){fill:color-mix(in srgb,var(--accent) 42%,white)}
-.top .obsidian:hover{color:#7047bf}
 .manualHint{display:flex;font-size:12px;width:100%;gap:6px;color:var(--muted);justify-content:flex-start}
 .manualHint:hover{color:var(--green)}
 .manualHint svg:last-child{margin-left:auto}
@@ -28,14 +98,14 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .sourceMeta{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sourceState{flex-shrink:0}
 #workFilters {
- display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:2px 0 10px;
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:2px 0 10px;
 }
 #workFilters select{
  border:1px solid var(--line);background-color:var(--tint);font-size:12px;
  color:var(--ink);padding:6px 4px 6px 8px;border-radius:8px;
 }
 #works .empty .btn{margin-top:8px;padding:6px 10px}
-.workGroup{margin:6px 5px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.workGroup{margin:6px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .workGroup summary {
  background:var(--tint);display:flex;align-items:center;gap:5px;padding:10px 8px;
  font-size:13px;list-style:none;cursor:pointer;
@@ -44,17 +114,23 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .workGroup summary::-webkit-details-marker{display:none}
 .workGroup summary b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:560}
 .workGroup summary small{white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums}
-.workGroup summary svg{color:var(--muted)}
+.workGroup summary svg{color:var(--muted);transition:transform .16s}
 .workGroup[open] summary svg{transform:rotate(90deg);color:var(--green)}
 .workGroup summary:hover{color:var(--green)}
 .oldWork{font-size:11px;border:1px solid var(--line);color:var(--muted);padding-inline:5px;border-radius:5px;white-space:nowrap}
-#works .inGroup{border-radius:0;gap:7px;padding:7px 9px}
+#works>.entry{padding-inline:9px}
+#works>.empty{margin-inline:0}
+#works .inGroup{gap:6px;padding:8px 9px}
+.workGroup .inGroup{border-radius:0}
 #works .inGroup:focus-visible{outline-offset:-2px}
 #works .inGroup .tag{width:27px;height:27px;border-radius:8px}
 #works .inGroup b{font-size:13px}
-#works .inGroup small{font-size:11px;margin:0;max-width:45%;flex-shrink:1}
+#works .inGroup small{
+ font-size:11px;margin:0 0 0 auto;min-width:0;flex:0 1 auto;text-align:right;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 #works .inGroup+.inGroup{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
-#works .inGroup>div{flex-shrink:0;min-width:4em}
+#works .inGroup>div{flex:0 0 auto}
 #works .inGroup>svg{opacity:.58}
 .bottom{position:relative}
 #toBottom{
@@ -67,11 +143,6 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .generation b{font-weight:560}
 .generation small{display:block;margin-top:2px;font-variant-numeric:tabular-nums}
 .generation .btn{flex:none;padding:7px 10px}
-@media(max-width:1160px){
- .top .topadd span{display:none}
- .top .topadd{padding:7px;border-radius:50%}
- .top{gap:6px}
-}
 @media(max-width:1000px){
  .splitter{display:none}
  .mobile {
@@ -91,28 +162,121 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
  #workFilters select{font-size:14px}
  #works .inGroup{min-height:45px}
 }
-@media(max-width:760px){
- .top .obsidian{padding:6px}
- .top .obsidian span{display:none}
- .mobile button{font-size:13px}
-}
+@media(max-width:760px){.mobile button{font-size:13px}}
 @media(max-width:520px){
- .top{padding-inline:7px;gap:3px}
- .top .obsidian,.top .topadd,.top .iconbutton{width:31px;height:31px;padding:0}
- .top .account{gap:5px;padding:6px 8px}
- .top .account .i{display:none}
- .top .bookSelect{flex:0 1 auto;min-width:0;padding:5px 2px}
- .top .bookSelect span{max-width:24vw}
- .top .account span:not(.dot){max-width:22vw}
- .top .brand .logo{width:25px;height:25px}
  .mode span{max-width:19vw}
  .mobile{padding-inline:7px}
  #toBottom{right:14px}
 }
-@media(max-width:365px){
- .top{gap:2px}
- .top .obsidian,.top .topadd,.top .iconbutton{width:28px;height:30px}
- .top .account{font-size:11px;padding:6px}
- .top .bookSelect{font-size:13px}
- .chip .i,.mode .i{display:none}
+@media(max-width:365px){.chip .i,.mode .i{display:none}}
+
+/* Keep the reading surface distinct from its two tool panels. */
+@media(min-width:1001px){
+ main>aside.panel{
+  background:color-mix(in srgb,var(--panel) 62%,var(--bg));
+  border-color:color-mix(in srgb,var(--line) 74%,var(--bg));box-shadow:none;
+ }
+ .dark main>aside.panel{background:color-mix(in srgb,var(--panel) 60%,var(--bg))}
+}
+.cover.readingCard{min-height:0;padding:16px 20px;gap:9px}
+.readingCard h1{font-size:clamp(21px,1.9vw,27px);letter-spacing:-.02em;line-height:1.32}
+.readingCard .banner{opacity:.40}
+.readingCard small{font-size:12px;gap:9px;flex-wrap:wrap}
+.kindLabel{
+ background:color-mix(in srgb,var(--panel) 75%,transparent);color:var(--green);font-weight:600;
+ border-radius:7px;padding:2px 8px;line-height:1.6;
+}
+.readingState{display:inline-flex;align-items:center;gap:4px}
+.coverLine{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.coverLine .i{color:var(--green)}
+.coverLine h1{font-size:15px;font-weight:580;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.coverLine+.overview{padding-top:14px}
+#center{container:reading / inline-size}
+#guideDock{flex-shrink:0;border-bottom:1px solid var(--line);padding:7px 0}
+#guideDock .inner{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#guideDock .btn{
+ min-height:31px;font-size:13px;font-weight:530;gap:5px;border-color:transparent;
+ padding:5px 9px;border-radius:10px;color:var(--muted);white-space:nowrap;
+}
+#guideDock .btn .i{width:15px;height:15px}
+#guideDock .readFirst,#guideDock .btn:hover{background:var(--soft);color:var(--green)}
+#guideDock .readFirst:hover{background:var(--accent);color:white}
+#guideDock .reviewChip{margin-left:auto;background:color-mix(in srgb,#eba62e 12%,var(--panel));color:#87530b;font-size:12px}
+.dark #guideDock .reviewChip{color:#f4d08a}
+#guideDock .reviewChip:hover{border-color:color-mix(in srgb,#d49a32 55%,transparent)}
+.reviewList{line-height:1.8}
+.reviewList ul{padding-left:20px}
+.reviewList li+li{margin-top:8px}
+.reviewList li::marker{color:#ce8d1c}
+@container reading (max-width:545px){
+ #guideDock .inner{gap:2px;padding-inline:9px}
+ #guideDock .btn{padding:5px 7px}
+}
+@container reading (max-width:455px){
+ .guideRow.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .guideRow.row .btn{min-height:38px}
+}
+@container reading (max-width:445px){
+ #guideDock{padding:5px 0}
+ #guideDock .btn{min-height:35px;font-size:12px;gap:4px}
+ #guideDock .btn:not(.readFirst):not(.reviewChip) .i{display:none}
+}
+@container reading (max-width:365px){
+ #guideDock .inner{padding-inline:6px}
+ #guideDock .btn{padding:5px 6px}
+ #guideDock .readFirst .i{display:none}
+}
+@container reading (max-width:322px){
+ #guideDock .reviewChip .i{display:none}
+ #guideDock .btn{padding:4px}
+}
+@container reading (max-width:420px){
+ .cover.readingCard{padding:13px 14px;gap:7px}
+ .readingCard h1{font-size:20px}
+}
+
+/* Three short rows keep tools grouped by task while the list remains visible. */
+#right{container:studio / inline-size}
+#tools{display:grid;gap:13px}
+.toolSet h3{
+ font-size:12px;color:var(--muted);font-weight:550;letter-spacing:.03em;
+ margin:0 0 6px 1px;line-height:1.45;
+}
+.toolSet>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}
+.tile{
+ height:clamp(58px,7.2vh,70px);display:flex;flex-direction:column;gap:6px;position:relative;
+ padding:6px 3px;border-radius:12px;border:1px solid color-mix(in srgb,var(--tone) 8%,var(--line));
+ background:color-mix(in srgb,var(--wash) 32%,var(--panel));color:var(--ink);
+}
+.tile .art,.tile .launch{color:color-mix(in srgb,var(--tone) 91%,var(--ink))}
+.tile b{font-size:13px;font-weight:540;line-height:1.4;white-space:nowrap}
+.tile .launch{position:absolute;right:6px;top:6px;opacity:0;transition:opacity .15s,transform .15s}
+.dark .tile{background:color-mix(in srgb,var(--tone) 7%,var(--panel))}
+.dark .tile :is(.art,.launch){color:color-mix(in srgb,var(--tone) 48%,var(--wash))}
+.tile:is(:hover,:focus-visible) .launch{opacity:1;transform:translate(1px,-1px)}
+.tile:is(:hover,:focus-visible){
+ transform:translateY(-1px);border-color:color-mix(in srgb,var(--tone) 50%,var(--line));
+ box-shadow:0 2px 7px color-mix(in srgb,var(--tone) 10%,transparent);
+ background:color-mix(in srgb,var(--tone) 10%,var(--panel));
+}
+@media(hover:none){.tile .launch{opacity:.45}}
+@media(max-height:760px){#tools{gap:10px}.tile{height:55px;gap:4px}}
+@container studio (max-width:280px){
+ #studioContent{padding:12px}
+ #tools{gap:10px}
+ .toolSet>div{gap:5px}
+ .tile b{font-size:12px}
+ .tile .launch{width:11px;right:4px}
+ #works .inGroup{gap:4px;padding-inline:6px}
+ #works .inGroup>svg{width:12px}
+ .panelHead{padding-inline:12px 8px}
+ .studyBtn.btn{padding-inline:8px}
+}
+@container studio (min-width:390px){
+ .tile{flex-direction:row;gap:7px;height:52px}
+ .tile .launch{right:4px;top:4px}
+}
+@container studio (min-width:650px){
+ #tools{grid-template-columns:3fr 2fr 3fr}
+ .tile{flex-direction:column;gap:5px;height:65px}
 }

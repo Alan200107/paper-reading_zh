@@ -1,46 +1,43 @@
-/* Keep the title and the selection control in place while exposing row shortcuts. */
+/* Row shortcuts sit beside the title. Checking a box never changes the row. */
 .source { position:relative }
+.source .entry { gap:8px }
+.source .sourceState { margin-left:0 }
+.source .sourceMore { display:none }
 .sourceQuick {
   position:absolute;
-  inset:auto 34px 3px 46px;
+  inset:4px 34px auto auto;
   display:flex;
-  align-items:center;
-  gap:3px;
+  padding:1px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow);
+  border-radius:999px;
   opacity:0;
   pointer-events:none;
   transition:opacity .14s;
 }
-.sourceQuick button {
-  padding:4px 7px;
-  border-radius:6px;
-  color:var(--muted);
-  gap:4px;
-  min-height:25px;
-  font-size:12px;
-}
+.sourceQuick button { width:24px;height:24px;border-radius:50%;color:var(--muted) }
 .sourceQuick button span { display:none }
-.sourceQuick button:hover,.sourceQuick button:focus-visible {
-  color:var(--green);
-  background:var(--panel);
-  box-shadow:var(--shadow);
+.source > .entry:hover ~ .sourceQuick,.sourceQuick:is(:hover,:focus-within) {
+  opacity:1;
+  pointer-events:auto;
 }
-.source:focus-within { background:var(--tint) }
-.source:is(:hover,:focus-within) .entry small { opacity:0 }
-.source:is(:hover,:focus-within) .sourceQuick { opacity:1;pointer-events:auto }
-@media(hover:none) {
-  .source { display:grid;grid-template-columns:minmax(0,1fr) 17px;row-gap:0 }
-  .sourceQuick {
-    grid-column:1/-1;
-    position:static;
-    justify-content:space-between;
-    opacity:1;
-    pointer-events:auto;
-    border-top:1px solid var(--line);
-    padding:2px 0 4px;
+.sourceQuick button:is(:hover,:focus-visible),.sourceMenuItems button:is(:hover,:focus-visible) {
+  color:var(--green);
+  background:var(--soft);
+}
+.sourceMenuDialog { width:min(360px,94vw) }
+.sourceMenuItems { display:grid;gap:4px;margin-top:12px }
+.sourceMenuItems button { justify-content:flex-start;gap:10px;min-height:44px;padding-inline:10px }
+@media(hover:hover) and (pointer:fine) and (min-width:1001px) {
+  .source:has(> .entry:hover,> .sourceQuick:hover,> .sourceQuick:focus-within) .entry b {
+    padding-inline-end:80px;
   }
-  .sourceQuick button { min-height:34px;padding:5px 4px }
-  .sourceQuick button span { display:inline }
-  .source:is(:hover,:focus-within) .entry small { opacity:1 }
+}
+@media(hover:none),(pointer:coarse),(max-width:1000px) {
+  .source { gap:4px }
+  .sourceQuick { display:none }
+  .source .sourceMore { display:inline-flex;min-height:36px;width:36px }
 }
 
 /* Shared by the source viewer and the citation layer. Only .dialogBody scrolls. */
@@ -83,7 +80,35 @@
   font-variant-numeric:tabular-nums;
   font-size:13px;
 }
-.sourceCommands .sourceCopy { color:var(--green);padding:7px 10px }
+.sourceCommands .sourceCopy {
+  display:inline-grid;
+  color:var(--green);
+  padding:7px 10px;
+  white-space:nowrap;
+}
+.sourceCopy > span {
+  grid-area:1/1;
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:inherit;
+}
+.sourceCopy .sourceResult,.sourceCopy[data-feedback] .sourceDefault { visibility:hidden }
+.sourceCopy[data-feedback] .sourceResult { visibility:visible }
+.sourceCommands .sourceCopy[data-feedback=copied] { background:var(--soft) }
+.sourceFeedback,.sourceTools textarea.sourceClipboardProxy {
+  position:absolute;
+  inset:0 auto auto 0;
+  clip-path:inset(50%);
+  width:1px;
+  height:1px;
+  min-height:0;
+  padding:0;
+  margin:0;
+  border:0;
+  overflow:hidden;
+  pointer-events:none;
+}
 .sourceNotice:not(:empty) { margin-top:8px;color:var(--green) }
 .sourceNotice textarea { max-height:100px;min-height:60px }
 .sourceDialog .excerpts pre { user-select:text;-webkit-user-select:text }
@@ -100,7 +125,9 @@
   }
 }
 @media(max-width:390px) {
-  .sourceCommands .sourceAnchor svg,.sourceCommands .sourceCopy svg { display:none }
+  .sourceCommands .sourceAnchor svg,.sourceCommands .sourceCopy .sourceDefault svg { display:none }
+  .sourceDialog .dialogFoot .btn { padding-inline:6px }
+  .sourceDialog .dialogFoot [data-act=justOne] svg { display:none }
 }
 @media(max-height:480px) {
   .sourceDialog .dialogHead,.sourceDialog .dialogFoot { padding-block:6px }

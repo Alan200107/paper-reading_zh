@@ -41,16 +41,54 @@ function toast(message){
  const t=$('toast');(modal.open?modal:document.body).append(t);t.textContent=message;t.hidden=false
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3800)
 }
-function close(){
+// A menu, its settings and the model picker share one dialog. Keep the first
+// external trigger even if a replacement screen removes the focused control.
+let actionTrigger=null,dialogOrigin=null
+function restoreDialogFocus({trigger,panel}){
+ const focus=el=>{
+  if(!el?.isConnected)return false
+  el.focus({preventScroll:true})
+  return document.activeElement===el
+ }
+ if(focus(trigger)||trigger.id&&focus($(trigger.id)))return
+ // Sources, works and notes can be redrawn while open or on save.
+ const {act,id,ref}=trigger.dataset
+ if(panel&&act){
+  const match=[...panel.querySelectorAll('[data-act]')].find(el=>
+   el.dataset.act===act&&el.dataset.id===id&&el.dataset.ref===ref)
+  if(focus(match))return
+ }
+ if(panel?.matches('.top')&&focus($('topMore')))return
+ if(focus(panel?.querySelector('.panelHead button:not(.hideMobile,.openLeft,.openRight)')))return
+ if(!focus($('question')))focus(document.querySelector('.bookSelect'))
+}
+function clearDialog(){
  cleanup?.();cleanup=null
  if(modal.contains($('toast')))document.body.append($('toast'))
- if(modal.open)modal.close()
+}
+function close(){
+ if(!modal.open)return
+ clearDialog()
+ modal.close()
  modal.replaceChildren()
+ const returned=document.activeElement
+ // A save can redraw the trigger or intentionally focus another control.
+ queueMicrotask(()=>{
+  if(modal.open)return
+  const origin=dialogOrigin;dialogOrigin=null
+  if(!origin||document.querySelector('dialog[open]'))return
+  if(document.activeElement===returned||document.activeElement===document.body)restoreDialogFocus(origin)
+ })
 }
 function dialog(title,html,foot='',size=''){
- close();modal.className=size
+ if(!modal.open&&!dialogOrigin){
+  const trigger=actionTrigger||document.activeElement
+  if(trigger&&trigger!==document.body&&!trigger.closest('dialog'))dialogOrigin={trigger,panel:trigger.closest('.panel,.top')}
+ }
+ clearDialog();modal.className=size
  modal.innerHTML=`<div class="dialogHead row"><h2 id="dlgTitle">${esc(title)}</h2><div class="space"></div>${iconBtn('close','X','关闭')}</div><div class="dialogBody">${html}</div>${foot?'<div class="dialogFoot row">'+foot+'</div>':''}`
- modal.showModal()
+ if(modal.open)modal.querySelector('[data-act="close"]').focus({preventScroll:true})
+ else modal.showModal()
 }
 function confirmBox(title,text,ok,fn){
  if(modal.open)return confirmInPlace(title,text,ok).then(yes=>{if(yes){close();fn()}})
@@ -110,7 +148,8 @@ function buildLibrary(){
 function switchBook(book){
  if(job||readingBusy)return toast('请等待本次生成结束或先停止生成')
  close();B=book;state.current=B.id;$('filter').value='';$('finder').hidden=true;document.querySelector('[data-act="search"]').setAttribute('aria-expanded','false')
- $('question').value=B.draft||'';updateSize();refresh(true);tab('center');save()
+ // Reveal the feed before restoring scroll position. Hidden panels ignore scrollTop.
+ $('question').value=B.draft||'';questionSet=0;tab('center');refresh(true);save()
 }
 function editTitle(create){
  dialog(create?'新建笔记本':'重命名笔记本',field('笔记本名称',input('newTitle',create?'':B.name,'例如，长文本建模',70)),btn('取消','close')+btn(create?'创建':'保存','commitTitle','','primary'))

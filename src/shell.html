@@ -51,6 +51,7 @@ window.notebookDefaults = {
   <button class="iconbutton" data-act="settings" title="笔记本设置" aria-label="笔记本设置"><i data-i="Settings"></i></button>
   <span class="separator"></span>
   <button class="account" data-act="account" id="account">ChatGPT</button>
+  <button class="iconbutton" id="topMore" data-act="moreActions" aria-label="更多操作" title="更多操作" aria-haspopup="dialog"><i data-i="MoreHorizontal"></i></button>
 </header>
 <main id="main" data-tab="center">
   <aside id="left" class="panel">
@@ -77,6 +78,7 @@ window.notebookDefaults = {
       <button class="iconbutton" data-act="history" title="对话记录" aria-label="对话记录"><i data-i="History"></i></button>
       <button class="iconbutton openRight" data-act="foldRight" aria-label="展开工作室"><i data-i="PanelRightOpen"></i></button>
     </div>
+    <nav id="guideDock" aria-label="精读快捷入口" hidden></nav>
     <div class="scroll" id="feed"><div class="inner" id="chat"></div></div>
     <div class="bottom inner">
       <button id="toBottom" data-act="toBottom" title="回到底部" aria-label="回到底部" hidden><i data-i="ArrowDown"></i></button>

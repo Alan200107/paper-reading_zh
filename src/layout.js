@@ -164,7 +164,7 @@ function materialRow(w,compact=false){
  const title=compact?name:w.title
  return `<button class="entry${compact?' inGroup':''}" data-act="view" data-id="${esc(w.id)}" title="${esc(w.title)}">
   <span class="tag color" ${colors(w.type)}>${I(icon,compact?16:18)}</span><div><b>${esc(title)}</b>${compact?'':'<small>'+name+' · '+details+(w.seed?' · 内置':'')+'</small>'}</div>
-  ${compact?'<small>'+details+'</small>':''}${I('ChevronRight',14,'muted')}</button>`
+  ${compact?'<small title="'+details+'">'+details+'</small>':''}${I('ChevronRight',14,'muted')}</button>`
 }
 function renderMaterials(){
  const scope=$('workScope'),type=$('workType')
@@ -173,6 +173,8 @@ function renderMaterials(){
   $('studioContent').scrollTop=0
  }
  $('workFilters').hidden=!B.works.length
+ scope.hidden=B.sources.length<2
+ if(scope.hidden)scope.value='all'
  const groups=materialGroups(B.works,scope.value,type.value,new Set(selected().map(s=>s.id)))
  const count=groups.reduce((n,g)=>n+g.items.length,0)
  $('nWorks').textContent=count===B.works.length?count:count+' / '+B.works.length
@@ -181,6 +183,9 @@ function renderMaterials(){
   const first=g.items[0]
   if(!first.group)return materialRow(first)
   const source=byId(B.sources,g.ids[0])
+  // Only the current source's newest reading can lose its redundant group header.
+  if(B.sources.length===1&&source&&g.ids.length===1&&!g.old)
+   return g.items.map(w=>materialRow(w,true)).join('')
   const title=source?.title||first.refs[0]?.title||first.title
   const open=groupOpen.get(g.key)??(!g.old||type.value!=='all')
   const badge=g.old?'<span class="oldWork">旧版</span>':''

@@ -37,8 +37,8 @@ function questions(){
  const custom=['用一个具体例子解释最关键的概念。','这些结论依赖哪些假设？','概括主要观点，并标明原文依据。','哪些问题还没有得到解答？','找出最值得复核的数据及其适用范围。','请按由浅入深的顺序，给出阅读建议。']
  const current=activeGuide()
  if(current){
-  const qs=[...current.content.keywords.map(k=>k.question),...custom]
-  return qs.map((_,i)=>qs[(i+questionSet*3)%qs.length]).slice(0,3)
+  const qs=[...new Set([...current.content.keywords.map(k=>txt(k.question)).filter(Boolean),...custom])]
+  return [0,1,2].map(i=>qs[(i+questionSet*3)%qs.length])
  }
  return custom.slice(questionSet%2*3,questionSet%2*3+3)
 }
@@ -53,11 +53,27 @@ function overview(){
  if(guide)return {body:guide.content.summary,refs:guide.refs}
  return null
 }
+function readingCover(){
+ const single=B.sources.length===1?B.sources[0]:null
+ const title=esc(single?.readingTitle||single?.title||B.name)
+ if(B.turns.length){
+  return `<div class="coverLine">${I(single?'FileText':'Files',16)}<h1 title="${title}">${title}</h1></div>`
+ }
+ if(!single)return `<div class="cover">${art}<h1 title="${title}">${title}</h1><small>${I('Files',15)} ${B.sources.length} 个来源 <span>·</span> ${B.notes.length} 条笔记</small></div>`
+ const kind=single.kind||single.profile
+ const label=kind&&kind!=='auto'&&Object.hasOwn(materialTypes,kind)?materialTypes[kind]:docTypes[single.type]||'材料'
+ const busy=readingBusy?.tasks.some(t=>t.source===single)&&job?.type==='study'&&job.refs[0]?.id===single.id
+ const studied=B.works.some(w=>w.type==='study'&&w.refs[0]?.id===single.id)
+ const status=busy?'正在精读':single.readError?'待重试':studied?'已精读':'尚未精读'
+ return `<div class="cover readingCard">${art}
+  <small><span class="kindLabel">${esc(label)}</span><span class="readingState${status==='待重试'?' danger':''}">${studied&&!single.readError&&!busy?I('CheckCircle2',14):''}${status}</span>${B.notes.length?'<span>·</span>'+B.notes.length+' 条笔记':''}</small>
+  <h1 title="${title}">${title}</h1></div>`
+}
 function summaryBlock(){
  const info=overview(),count=selected().length,has=B.sources.length
  const actionsBar=info?answerActions('overview'):''
  const emptyBtns=has?btn('选择来源','scope','Files','primary'):btn('上传文件','addFile','Upload','primary')+btn('粘贴文字','addText','FileText')+(hasBridge?btn('导入网址','addUrl','Globe'):'')
- return `<div class="cover">${art}<h1 title="${esc(B.name)}">${esc(B.name)}</h1><small>${I('Files',15)} ${has} 个来源 <span>·</span> ${B.notes.length} 条笔记</small></div>
+ return `${readingCover()}
  <div class="overview">
  <div class="row heading">${I('Sparkles',19)}${count?'来源概览':has?'选择来源':'从添加来源开始'}</div>
  ${info?'<div class="read">'+md(info.body,info.refs)+'</div>'+actionsBar:count?`<p class="hint">已选 ${count} 个来源。可以直接提问，或让模型先梳理资料的主题和主要结论。</p><div class="row gap wrap">${btn('生成概览','summary','Sparkles','primary')}</div>`:`<p class="hint">${has?'请勾选本次对话可以引用的资料。':'导入论文、网页或粘贴文字，即可开始基于资料的问答、精读与复习。'}</p><div class="row gap wrap">${emptyBtns}</div>`}
@@ -69,6 +85,9 @@ function answerActions(id){
 }
 function drawChat(toEnd=false){
  const feed=$('feed'),pos=feed.scrollTop
+ const dock=$('guideDock'),guide=B.turns.length?activeGuide():null
+ dock.hidden=!guide
+ dock.innerHTML=guide?'<div class="inner">'+guideControls(guide,true)+'</div>':''
  const tips=selected().length&&!B.turns.length&&!job?`<div class="suggestions"><div class="row">试着提问<div class="space"></div><button class="plain" data-act="moreQ">${I('RefreshCw',14)}换一组</button></div>${questions().map(q=>`<button class="suggest" data-act="suggest">${esc(q)}${I('ArrowUpRight',16)}</button>`).join('')}</div>`:''
  const turns=B.turns.map(t=>`<section class="turn" id="q-${esc(t.id)}"><div class="userQ">${esc(t.q)}</div><div class="chatLabel">${I('Sparkles')} ${t.manual?'ChatGPT 网页':esc(t.modelLabel||'Codex')}</div><div class="read">${md(t.a,t.refs)}</div>${answerActions(t.id)}</section>`).join('')
  $('chat').innerHTML=summaryBlock()+tips+turns+(job?`<div class="turn">${job.type==='chat'?'<div class="userQ">'+esc(job.q)+'</div>':''}<div class="loading generation">${I('LoaderCircle',18,'spin')}<div><b>${esc(job.label)}</b><small>${job.refs.length?job.refs.length+' 段资料 · ':''}<span id="elapsed"></span></small></div>${btn('停止','stop','Square')}</div></div>`:'')
@@ -79,8 +98,19 @@ function drawChat(toEnd=false){
  updateWaitTime()
  updateBottom()
 }
+const toolSections=[
+ ['结构与理解',['map','report','graphic']],
+ ['复习与自测',['cards','quiz']],
+ ['演示与导出',['slides','audio','site']]
+]
+function toolTile(k){
+ const [title,icon,,,tip]=themes[k]
+ return `<button class="tile" data-act="generate" data-id="${k}" title="${esc(tip)}" ${colors(k)}>${I(icon,19,'art')}<b>${title}</b>${I('ArrowUpRight',13,'launch')}</button>`
+}
 function drawStudio(){
- $('tools').innerHTML=Object.entries(themes).filter(([k])=>k!=='study').map(([k,[title,i,,,tip]])=>`<button class="tile" data-act="generate" data-id="${k}" title="${esc(tip)}" ${colors(k)}><span class="art">${I(i,20)}</span><b>${title}</b>${I('ArrowUpRight',14,'launch')}</button>`).join('')
+ if(!$('tools').childElementCount)$('tools').innerHTML=toolSections.map(([title,keys])=>
+  `<section class="toolSet"><h3>${title}</h3><div>${keys.map(toolTile).join('')}</div></section>`
+ ).join('')
  renderMaterials()
 }
 function tab(t){
@@ -92,12 +122,20 @@ function tab(t){
  if(t==='center'){updateSize();updateBottom()}
 }
 function refresh(end=false){
- document.title=B.name+' · '+defaults.name;$('appName').textContent=defaults.name;$('bookName').textContent=B.name;drawSources();drawStudio();drawAutoControl();drawChat(end)
+ document.title=B.name+' · '+defaults.name;$('appName').textContent=defaults.name;$('bookName').textContent=B.name;$('bookName').title=B.name;drawSources();drawStudio();drawAutoControl();drawChat(end)
 }
 function askMore(text){
  close();tab('center');$('question').value=text;B.draft=text;updateSize();$('question').focus()
 }
 Object.assign(actions,{
+ moreActions:()=>{
+  const dark=state.theme==='dark'
+  dialog('更多操作','<div class="moreList">'+
+   btn('新建笔记本','newBook','Plus')+btn('导出与备份','export','Download')+
+   btn(dark?'切换浅色模式':'切换深色模式','moreTheme',dark?'Sun':'Moon')+
+   btn('笔记本设置','settings','Settings')+'</div>','','actionSheet')
+ },
+ moreTheme:()=>{actions.toggleTheme();close()},
  foldLeft:()=>foldPanel('left'),foldRight:()=>foldPanel('right'),
  sort:(_,e)=>{reverseSort=!reverseSort;e.style.transform=reverseSort?'rotate(180deg)':'';drawStudio()},
  moreQ:()=>{questionSet++;drawChat()},suggest:(_,e)=>askMore(e.textContent),

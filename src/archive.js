@@ -51,7 +51,7 @@ async function openArchive(focus={}){
   <div id="personalSection" hidden>${field('我的笔记 · 不参与 AI 综合','<textarea id="personalDraft" rows="4"></textarea>')}</div>
   <p class="hint" id="vaultHint"></p>
  </div></div>
- <div id="archiveCheck" hidden><div class="callout" id="checkMsg"></div><pre id="checkText"></pre></div>
+ <div id="archiveCheck" hidden><div class="callout" id="checkMsg" tabindex="-1" role="status"></div><pre id="checkText"></pre></div>
  <p class="hint danger" id="archiveErr" role="alert"></p>`,'<div class="row wrap" id="archiveButtons"></div>','wide archiveDialog')
  const grid=$('archiveGrid'),area=$('archiveDraft'),personal=$('personalDraft'),digest=$('shortDraft'),kindPicker=$('vaultKind'),folder=$('vaultDir')
  let vaults=[],direct=false,keywords=[],preview=null,payload=null,busy=false
@@ -64,20 +64,40 @@ async function openArchive(focus={}){
  steps.className='archiveSteps'
  steps.setAttribute('aria-label','导出步骤')
  steps.innerHTML=['勾选内容','编辑草稿','预览写入'].map((label,i)=>
-  `<li><span>${i+1}</span>${label}${i<2?I('ChevronRight',14):''}</li>`).join('')
+  `<li><button type="button"><span>${i+1}</span>${label}</button>${i<2?I('ChevronRight',14):''}</li>`).join('')
  modal.querySelector('.dialogHead').after(steps)
+ const stepButtons=steps.querySelectorAll('button')
+ stepButtons.forEach((button,i)=>button.onclick=()=>returnTo(i+1))
+ function updateSteps(){
+  const index=Number(grid.dataset.step),saved=grid.hasAttribute('data-archive-saved')
+  stepButtons.forEach((button,i)=>{
+   const step=i+1
+   if(step===index)button.setAttribute('aria-current','step')
+   else button.removeAttribute('aria-current')
+   button.disabled=busy||saved||step>=index||(step===1&&!items.length)
+  })
+ }
  function setStep(index,focus=false){
   grid.dataset.step=$('archiveButtons').dataset.step=index
-  Array.from(steps.children).forEach((item,i)=>{
-   if(index===i+1)item.setAttribute('aria-current','step')
-   else item.removeAttribute('aria-current')
-   item.classList.toggle('done',i+1<index)
-  })
+  updateSteps()
   modal.querySelector('.dialogBody').scrollTop=0
-  if(focus)grid.querySelector(index===1?'.archiveSide':'.archiveMain').focus({preventScroll:true})
+  if(focus){
+   const target=index===3?$('checkMsg'):grid.querySelector(index===1?'.archiveSide':'.archiveMain')
+   target.focus({preventScroll:true})
+  }
+ }
+ function returnTo(index){
+  if(busy||grid.hasAttribute('data-archive-saved')||index>=Number(grid.dataset.step))return
+  // Keep the edits but invalidate the old preview and its signed revision.
+  if(preview){
+   preview=payload=null;grid.hidden=false;$('archiveCheck').hidden=true
+   mainButtons()
+  }
+  message('');setStep(index,true)
  }
  setStep(items.length?1:2)
- actions.archiveChoose=()=>setStep(1,true)
+ actions.archiveChoose=()=>returnTo(1)
+ actions.archiveBack=()=>returnTo(2)
  actions.archiveEdit=()=>setStep(2,true)
  function mainButtons(){
   $('archiveButtons').innerHTML=(items.length?btn('勾选内容','archiveChoose','ArrowLeft','archiveChoose'):'')+
@@ -113,6 +133,7 @@ async function openArchive(focus={}){
   busy=active
   grid.setAttribute('aria-busy',String(active))
   modal.querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=active)
+  updateSteps()
  }
  actions.distill=async(_,button)=>{
   if(busy||job)return
@@ -134,7 +155,6 @@ async function openArchive(focus={}){
   finally{if(job===req)job=null;drawChat();if(alive()){block(false);mainButtons();if(!$('distilled').hidden)digest.focus()}}
  }
  actions.saveArchive=()=>download(txt($('vaultTitle').value)+'.md',preview?.markdown||markdown(),'text/markdown')
- actions.archiveBack=()=>{preview=null;payload=null;grid.hidden=false;$('archiveCheck').hidden=true;message('');mainButtons();setStep(2,true)}
  function show(result){
   preview=result
   const status=result.status,ok=['created','updated','unchanged'].includes(status)
@@ -146,12 +166,13 @@ async function openArchive(focus={}){
    unchanged:'库中已有相同内容，无需重复写入。',protected:'同一来源已有手写笔记，或导读已被手动修改。为保护原文，未写入。',
    conflict:result.canUpdate?(payload.body?'将替换同一来源的整段导读。个人区保留，新摘记会追加。':'仅追加新摘记，保留现有导读和个人区。'):'发现同名笔记、相同来源或目录冲突。请检查原笔记，未写入。'
   }
+  $('checkMsg').dataset.status=status
   $('checkMsg').textContent=result.path+'　·　'+info[status]
   $('checkText').textContent=(result.markdown||body()).replace(/^%% (?:chatgpt-notebook|notebook-entry):.*%%\n?/gm,'')
   $('archiveButtons').innerHTML=(ok?btn('完成','close'):btn('返回编辑','archiveBack','ArrowLeft'))+btn('下载 Markdown','saveArchive','Download')+
    (status==='manual'?btn('复制并打开 Obsidian','sendUri','ExternalLink','primary'):status==='new'||result.canUpdate?
     btn(result.canUpdate?(payload.body?'确认更新导读':'确认追加摘记'):'确认写入','writeArchive','Check','primary'):result.uri?btn('在 Obsidian 中打开','openWritten','ExternalLink','primary'):'')
-  setStep(3)
+  setStep(3,true)
  }
  actions.previewArchive=async()=>{
   if(busy||job)return

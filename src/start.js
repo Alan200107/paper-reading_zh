@@ -1,6 +1,6 @@
 // Stack a short confirmation above the live editor. Replacing the main dialog
 // would destroy its fields, event handlers, scroll position and pending preview.
-function confirmInPlace(title,text,ok,origin=document.activeElement){
+function confirmInPlace(title,text,ok,origin=actionTrigger||document.activeElement){
  const d=document.createElement('dialog'),id='confirm-'+uid()
  d.className='inlineConfirm'
  d.setAttribute('role','alertdialog')
@@ -33,6 +33,9 @@ function onBackdrop(e,d){
 // viewer saves progress as it changes, and the archive marks successful writes.
 function dialogFieldEdited(el){
  if(el.readOnly||el.disabled||el.closest('#view,.sourceTools'))return false
+ // Provider and list choices only populate the inputs. Their current key
+ // and model ID, including an ID chosen from a list, are checked below.
+ if(el.id==='engineChoice'||el.id==='modelSelect')return false
  if(el.type==='checkbox'||el.type==='radio')return el.checked!==el.defaultChecked
  if(el.tagName==='SELECT')return el.value!==([...el.options].find(o=>o.defaultSelected)?.value??el.options[0]?.value??'')
  return el.value!==el.defaultValue
@@ -47,12 +50,19 @@ modal.addEventListener('click',e=>{
  if(hasDialogEdits())return toast('有尚未保存的修改，请先保存或点右上角关闭。')
  close()
 })
+// Safari can leave focus elsewhere on a pointer click. Remember the actual
+// button only while dispatching, never across an asynchronous request.
+function invokeAction(fn,button){
+ const previous=actionTrigger
+ actionTrigger=button
+ try{return fn(button.dataset.id||'',button)}finally{actionTrigger=previous}
+}
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-act],[data-tab]')
  if(!t||t.disabled||!B)return
  if(t.dataset.tab&&t.tagName==='BUTTON'){tab(t.dataset.tab);return}
  const fn=actions[t.dataset.act]
- if(typeof fn==='function')try{await fn(t.dataset.id||'',t)}catch(err){console.error(err);toast('操作未完成，请检查内容后重试')}
+ if(typeof fn==='function')try{await invokeAction(fn,t)}catch(err){console.error(err);toast('操作未完成，请检查内容后重试')}
 })
 let draftTimer
 $('question').oninput=()=>{updateSize();B.draft=$('question').value;clearTimeout(draftTimer);draftTimer=setTimeout(save,600)}

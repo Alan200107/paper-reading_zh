@@ -4,31 +4,65 @@ function fileIcon(type){
 function sourceMeta(s){
  return s.meta||docTypes[s.type]+' · '+(s.type==='pdf'?(s.text.match(pageRe)||[]).length+' 页':s.text.length.toLocaleString()+' 字符')
 }
+function sourceLabel(s){
+ return B.sources.length===1&&typeof s.fileName==='string'&&s.fileName.trim()||s.title
+}
+function sourceCommands(s,repeat){
+ const button=(act,icon,label)=>`<button type="button" data-act="${act}" data-id="${esc(s.id)}" title="${label}" aria-label="${label} · ${esc(sourceLabel(s))}">${I(icon,15)}<span>${label}</span></button>`
+ return button('justOne','Filter','仅选此来源')+
+   button('studySource',repeat?'RefreshCw':'BookOpen',repeat?'重新精读':'精读')+
+   button('source','Eye','查看原文')
+}
+function sourceMenu(id){
+ const s=byId(B.sources,id)
+ if(!s)return
+ const repeat=s.readError||B.works.some(w=>w.type==='study'&&w.refs[0]?.id===id)
+ dialog('来源操作',`<p class="hint">${esc(sourceLabel(s))}</p><div class="sourceMenuItems">${sourceCommands(s,repeat)}</div>`,'','sourceMenuDialog')
+}
 function drawSources(){
  const q=txt($('filter').value).toLowerCase()
- const rows=B.sources.filter(s=>!q||s.title.toLowerCase().includes(q)||s.text.toLowerCase().includes(q))
+ const rows=B.sources.filter(s=>!q||s.title.toLowerCase().includes(q)||txt(s.fileName).toLowerCase().includes(q)||s.text.toLowerCase().includes(q))
  const n=rows.filter(s=>s.on).length
  $('nSources').textContent=B.sources.length
- $('files').innerHTML=!rows.length?`<div class="empty">${I('Files',24)}${q?'没有匹配的来源':'添加文件、网址或粘贴文本'}</div>`:`<label class="selectAll"><span>${q?'选择匹配来源':'全选来源'} · 已选 ${n} / ${rows.length}</span><input type="checkbox" id="all" ${n===rows.length?'checked':''}></label>`+
+ $('files').innerHTML=!rows.length?`<div class="empty">${I('Files',24)}${q?'没有匹配的来源':'添加文件、网址或粘贴文本'}</div>`:`<label class="selectAll"><span>${q?'选择匹配来源':'全选来源'} · 已选 <span id="chosenCount">${n}</span> / ${rows.length}</span><input type="checkbox" id="all" ${n===rows.length?'checked':''}></label>`+
  rows.map(s=>{
   const studied=B.works.some(w=>w.type==='study'&&w.refs[0]?.id===s.id)
   const badge=s.readError?'<span class="sourceState err">待重试</span>':studied?'<span class="sourceState ok">已精读</span>':''
-  const quick=(act,icon,label)=>`<button type="button" data-act="${act}" data-id="${esc(s.id)}" title="${label}" aria-label="${label} · ${esc(s.title)}">${I(icon,15)}<span>${label}</span></button>`
-  return `<div class="source"><button class="entry" data-act="source" data-id="${esc(s.id)}" title="${esc(s.title)}">${fileIcon(s.type)}<div><b>${esc(s.title)}</b><small><span class="sourceMeta">${esc(sourceMeta(s))}</span>${badge}</small></div></button>
-    <input type="checkbox" aria-label="选择 ${esc(s.title)}" data-source="${esc(s.id)}" ${s.on?'checked':''}>
-    <div class="sourceQuick" role="group" aria-label="${esc(s.title)}">${quick('justOne','CheckSquare','仅选此来源')}${quick('studySource',studied||s.readError?'RefreshCw':'BookOpen',studied||s.readError?'重新精读':'精读')}${quick('source','Eye','查看原文')}</div>
+  const name=sourceLabel(s),title=name===s.title?name:name+'\n'+s.title
+  const meta=sourceMeta(s)
+  return `<div class="source"><button class="entry" data-act="source" data-id="${esc(s.id)}" title="${esc(title)}">${fileIcon(s.type)}<div><b>${esc(name)}</b><small><span class="sourceMeta" title="${esc(meta)}">${esc(meta)}</span>${badge}</small></div></button>
+    <button type="button" class="iconbutton sourceMore" data-act="sourceMenu" data-id="${esc(s.id)}" title="来源操作" aria-label="来源操作 · ${esc(name)}" aria-haspopup="dialog">${I('MoreHorizontal',18)}</button>
+    <input type="checkbox" aria-label="选择 ${esc(name)}" data-source="${esc(s.id)}" ${s.on?'checked':''}>
+    <div class="sourceQuick" role="group" aria-label="${esc(name)}">${sourceCommands(s,studied||s.readError)}</div>
   </div>`
  }).join('')
  if($('all')){
   $('all').indeterminate=n>0&&n<rows.length
-  $('all').onchange=e=>{rows.forEach(s=>s.on=e.target.checked);updateSourceChoice()}
+  // Keep the focused checkbox mounted when the selection changes.
+  $('files').onchange=e=>{
+   const input=e.target
+   if(input.id==='all'){
+    rows.forEach(s=>s.on=input.checked)
+    $('files').querySelectorAll('[data-source]').forEach(box=>box.checked=input.checked)
+   }else if(input.dataset.source){
+    byId(rows,input.dataset.source).on=input.checked
+   }else return
+   const count=rows.filter(s=>s.on).length
+   $('chosenCount').textContent=count
+   $('all').checked=count===rows.length
+   $('all').indeterminate=count>0&&count<rows.length
+   updateSourceChoice(false)
+  }
  }
  $('nNotes').textContent=B.notes.length
  $('notes').innerHTML=B.notes.map(n=>`<button class="entry" data-act="editNote" data-id="${esc(n.id)}"><span class="tag note">${I('StickyNote',18)}</span><div><b>${esc(n.title)}</b><small>${n.seed?'内置笔记':n.body.length+' 字符'} · ${new Set([...(n.sourceIds||[]),...n.refs.map(r=>r.id)]).size} 个来源</small></div>${I('ChevronRight',15,'tail')}</button>`).join('')||`<div class="empty">可把回答保存为笔记<br>或点击 + 记录想法</div>`
 }
-function updateSourceChoice(){questionSet=0;save();drawSources();drawStudio();drawChat()}
+function updateSourceChoice(redraw=true){
+ questionSet=0;save()
+ if(redraw)drawSources()
+ drawStudio();drawChat()
+}
 $('filter').oninput=drawSources
-$('files').onchange=e=>{if(e.target.dataset.source){byId(B.sources,e.target.dataset.source).on=e.target.checked;updateSourceChoice()}}
 function addSource(mode='file'){
  if(job||readingBusy)return toast('请等待生成结束或先停止')
  const opts=importOptions()
@@ -71,7 +105,7 @@ async function importFiles(files){
  try{
   for(const file of files){
    el.textContent='正在读取 '+file.name
-   try{rows.push(await readNotebookFile(file))}catch(e){fail.push(file.name+' · '+e.message)}
+   try{rows.push({...await readNotebookFile(file),fileName:file.name.split(/[\\/]/).pop()})}catch(e){fail.push(file.name+' · '+e.message)}
    if(!modal.open||!el.isConnected||target!==B)return
   }
   addRows(rows,fail,opts)
@@ -120,10 +154,29 @@ function sourceQuote(s,pages,start,end){
  const url=page?refLink({url:s.url,page}):webUrl(s.url)
  return chunks.join('\n\n').replace(/^/gm,'> ')+'\n\n— '+s.title.replace(/\s+/g,' ')+' · '+location+(url?'　'+url:'')
 }
+// Both labels occupy the same grid cell, so feedback never reflows the document.
+function sourceCopyFeedback(button,status){
+ let timer
+ const result=button.querySelector('.sourceResult')
+ const reset=()=>{
+  clearTimeout(timer)
+  delete button.dataset.feedback
+  status.textContent=''
+  result.textContent=''
+ }
+ function show(ok){
+  reset()
+  button.dataset.feedback=ok?'copied':'empty'
+  result.innerHTML=ok?I('Check',15)+'已复制':'请先选中原文'
+  status.textContent=ok?'引文与出处已复制':'请先选中原文文字，或搜索要引用的词。'
+  timer=setTimeout(reset,ok?1600:2400)
+ }
+ return {show,reset}
+}
 function mountSourceReader(d,s,r,query='',preview=false){
  const pages=sourcePages(s),body=d.querySelector('.dialogBody')
  const anchor=r&&r.start>=0&&r.len>0&&r.start<s.text.length?{start:r.start,end:Math.min(s.text.length,r.start+r.len)}:null
- let compact=preview&&!!anchor,marked=null,hits=[],current=-1,term='',timer,feedback,frame,targetTop
+ let compact=preview&&!!anchor,marked=null,hits=[],current=-1,term='',timer,frame,targetTop
  const tools=document.createElement('div')
  tools.className='sourceTools'
  const arrow=(cls,icon,label)=>`<button class="iconbutton ${cls}" type="button" aria-label="${label}" title="${label}">${I(icon,16)}</button>`
@@ -134,9 +187,13 @@ function mountSourceReader(d,s,r,query='',preview=false){
  <div class="sourceCommands row wrap">
   ${s.type==='pdf'&&pages.some(p=>p.number)?`<select aria-label="跳转到 PDF 页码">${pages.map((p,i)=>`<option value="${i}">${p.number?'第 '+p.number+' 页':'开头'}</option>`).join('')}</select>`:''}
   ${anchor?`<button type="button" class="plain sourceAnchor">${I('Highlighter',15)}定位引文</button>`:''}
-  <span class="space"></span><button type="button" class="btn sourceCopy" title="优先复制手动选中的原文，否则复制当前高亮片段及出处">${I('Copy',15)}复制引文及出处</button>
+  <span class="space"></span>
+  <button type="button" class="btn sourceCopy" aria-label="复制引文及出处" title="优先复制手动选中的原文，否则复制当前高亮片段及出处">
+   <span class="sourceDefault">${I('Copy',15)}复制引文及出处</span><span class="sourceResult" aria-hidden="true"></span>
+  </button>
+  <span class="sourceFeedback" role="status" aria-live="polite" aria-atomic="true"></span>
  </div>
- <div class="sourceNotice hint" role="status"></div>`
+ <div class="sourceNotice hint"></div>`
  d.insertBefore(tools,body)
  const get=x=>tools.querySelector(x)
  const search=get('input'),prev=get('.sourcePrev'),next=get('.sourceNext'),counter=get('output'),jump=get('select'),notice=get('.sourceNotice'),copyBtn=get('.sourceCopy')
@@ -144,11 +201,7 @@ function mountSourceReader(d,s,r,query='',preview=false){
  zone.className='excerpts'
  body.append(zone)
  const expand=d.querySelector('.expandSource')
- function note(text){
-  notice.textContent=text
-  clearTimeout(feedback)
-  feedback=setTimeout(()=>notice.textContent='',3000)
- }
+ const feedback=sourceCopyFeedback(copyBtn,get('.sourceFeedback'))
  function render(){
   marked=null
   zone.replaceChildren()
@@ -236,7 +289,7 @@ function mountSourceReader(d,s,r,query='',preview=false){
    if(frame||compact)return
    frame=requestAnimationFrame(()=>{
     frame=0
-    if(body.scrollTop===targetTop)return
+    if(Math.abs(body.scrollTop-targetTop)<2)return
     targetTop=undefined
     const top=body.getBoundingClientRect().top+28
     let lo=0,hi=zone.children.length
@@ -274,19 +327,33 @@ function mountSourceReader(d,s,r,query='',preview=false){
  copyBtn.onclick=async()=>{
   const value=picked||selectedQuote()
   picked=''
-  if(!value)return note('请先选中原文文字，或搜索要引用的词。')
-  try{await navigator.clipboard.writeText(value);note('引文与出处已复制')}
+  feedback.reset()
+  if(!value)return feedback.show(false)
+  try{await navigator.clipboard.writeText(value)}
   catch{
-   if(!d.open)return
+   if(!tools.isConnected)return
    const area=document.createElement('textarea')
    area.readOnly=true;area.value=value;area.setAttribute('aria-label','引文及出处')
-   notice.replaceChildren(area);clearTimeout(feedback)
+   area.className='sourceClipboardProxy'
+   tools.append(area)
    area.select()
-   try{if(document.execCommand('copy'))note('引文与出处已复制')}catch{}
+   let copied=false
+   try{copied=document.execCommand('copy')}catch{}
+   if(!copied){
+    area.className=''
+    notice.replaceChildren('请按 ⌘C 或 Ctrl+C 复制引文及出处。',area)
+    area.select()
+    return
+   }
+   area.remove()
+   copyBtn.focus({preventScroll:true})
   }
+  if(!tools.isConnected)return
+  notice.replaceChildren()
+  feedback.show(true)
  }
  render();find()
- return ()=>{clearTimeout(timer);clearTimeout(feedback);cancelAnimationFrame(frame);body.onscroll=null;tools.remove()}
+ return ()=>{clearTimeout(timer);feedback.reset();cancelAnimationFrame(frame);body.onscroll=null;tools.remove()}
 }
 function openRef(r){
  const s=byId(B.sources,r.id),d=document.createElement('dialog')
@@ -310,7 +377,10 @@ function seeSource(s,r,query=''){
  if(!s){
   dialog('来源已移除','<p>当前笔记本中已找不到这份资料。</p>'+(r?link('查看原文',refLink(r)):''),btn('关闭','close'));return
  }
- dialog(s.title,`<div class="row wrap"><span class="hint">${esc(sourceMeta(s))} · ${s.text.length.toLocaleString()} 字符</span><div class="space"></div>${link('打开原文',r?refLink(r):s.url)}</div>`,iconBtn('removeSource','Trash2','移除来源',s.id)+'<div class="space"></div>'+btn('仅使用此来源','justOne','Check','',s.id)+btn('关闭','close','','primary'),'mid sourceDialog')
+ const meta=sourceMeta(s)+(s.type==='pdf'||s.meta?' · '+s.text.length.toLocaleString()+' 字符':'')
+ dialog(s.title,`<p class="hint">${esc(meta)}</p>`,
+  iconBtn('removeSource','Trash2','移除来源',s.id)+link('打开原文',r?refLink(r):s.url)+
+  '<div class="space"></div>'+btn('仅使用此来源','justOne','Filter','',s.id)+btn('关闭','close','','primary'),'mid sourceDialog')
  cleanup=mountSourceReader(modal,s,r,query)
 }
 function noteEditor(n){
@@ -342,7 +412,7 @@ function noteEditor(n){
 }
 Object.assign(actions,{
  add:()=>addSource(),addFile:()=>addSource('file'),addText:()=>addSource('text'),addUrl:()=>addSource('url'),addMode:addSource,pick:()=>$('pickFiles').click(),
- source:id=>seeSource(byId(B.sources,id),null,txt($('filter').value)),
+ sourceMenu,source:id=>seeSource(byId(B.sources,id),null,txt($('filter').value)),
  cite:(_,el)=>openRef(JSON.parse(el.dataset.ref)),
  justOne:id=>{B.sources.forEach(s=>s.on=s.id===id);close();updateSourceChoice();tab('center');$('question').focus()},
  removeSource:id=>{
