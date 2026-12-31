@@ -53,6 +53,7 @@ function dialog(title,html,foot='',size=''){
  modal.showModal()
 }
 function confirmBox(title,text,ok,fn){
+ if(modal.open)return confirmInPlace(title,text,ok).then(yes=>{if(yes){close();fn()}})
  dialog(title,`<p>${esc(text)}</p>`,btn('取消','close')+btn(ok,'confirm','','danger'))
  actions.confirm=()=>{close();fn()}
 }
@@ -103,11 +104,12 @@ function newBook(name){
 }
 function buildLibrary(){
  const b=newBook(defaults.firstBook)
- return {version:1,current:b.id,books:[b],theme:'light',autoRead:defaults.autoRead!==false}
+ const theme=document.documentElement?.classList.contains('dark')?'dark':'light'
+ return {version:1,current:b.id,books:[b],theme,autoRead:defaults.autoRead!==false}
 }
 function switchBook(book){
  if(job||readingBusy)return toast('请等待本次生成结束或先停止生成')
- close();B=book;state.current=B.id;$('filter').value='';$('finder').hidden=true
+ close();B=book;state.current=B.id;$('filter').value='';$('finder').hidden=true;document.querySelector('[data-act="search"]').setAttribute('aria-expanded','false')
  $('question').value=B.draft||'';updateSize();refresh(true);tab('center');save()
 }
 function editTitle(create){
@@ -125,6 +127,16 @@ function editTitle(create){
 function library(){
  dialog('我的笔记本',state.books.map(b=>`<div class="listRow"><button class="entry" data-act="switch" data-id="${esc(b.id)}"><span class="tag">${I('BookOpen')}</span><div><b>${esc(b.name)}</b><small>${b.sources.length} 个来源 · ${b.notes.length} 条笔记 · ${b.works.length} 份学习资料</small></div>${B===b?I('Check'):''}</button>${B===b?iconBtn('rename','Pencil','重命名'):''}${iconBtn('deleteBook','Trash2','删除笔记本',b.id)}</div>`).join(''),btn('从备份导入','restore','Upload')+btn('新建笔记本','newBook','Plus','primary'))
 }
+function applyTheme(){
+ document.documentElement.classList.toggle('dark',state.theme==='dark')
+ try{localStorage.setItem('notebook.theme',state.theme)}catch{}
+ updateThemeBtn()
+}
+function updateThemeBtn(){
+ const el=$('themeBtn');if(!el?.setAttribute)return
+ const dark=state?.theme==='dark',label=dark?'切换浅色模式':'切换深色模式'
+ el.innerHTML=I(dark?'Sun':'Moon',18);el.title=label;el.setAttribute('aria-label',label)
+}
 function settings(chat=false){
  const p=B.prefs
  dialog(chat?'对话偏好':'笔记本设置',`<div class="form">
@@ -139,7 +151,7 @@ function settings(chat=false){
  actions.saveConfig=()=>{
   for(const k in config)p[k]=$(k).value
   if(!chat)state.theme=$('theme').value
-  document.documentElement.classList.toggle('dark',state.theme==='dark')
+  applyTheme()
   close();save();toast('设置已保存')
  }
 }
@@ -165,6 +177,10 @@ function restoreBook(b){
 }
 Object.assign(actions,{
  close,library,settings:()=>settings(),config:()=>settings(true),rename:()=>editTitle(false),newBook:()=>editTitle(true),
+ toggleTheme:()=>{
+  state.theme=state.theme==='dark'?'light':'dark'
+  applyTheme();save()
+ },
  switch:id=>switchBook(byId(state.books,id)),
  deleteBook:id=>{
   if(job||readingBusy)return toast('请先停止当前生成')

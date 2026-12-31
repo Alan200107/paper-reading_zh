@@ -33,6 +33,9 @@ async function ensureReady(){
  return engineOK()
 }
 function account(){
+ if(hasBridge&&connection.checking){
+  return dialog('模型与连接','<div id="connectingProviders" class="row" role="status">'+I('LoaderCircle',18,'spin')+'正在读取本机模型服务…</div>',btn('取消','close'))
+ }
  const choices=hasBridge?Object.fromEntries(Object.entries(providers).filter(([k])=>['codex','web'].includes(k)||connection.providers?.[k])):{web:providers.web}
  dialog('模型与连接',`<div class="form">
  ${field('生成服务',select('engineChoice',choices,manualMode()?'web':engine.provider))}

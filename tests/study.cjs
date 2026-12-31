@@ -17,7 +17,12 @@ class Element {
   contains(){return true}
   closest(){return null}
   scrollIntoView(){}
-  focus(){}
+  focus(){this.focused=true}
+  key(key,opts={}) {
+    let handled=false;
+    this.events.keydown({key,target:this,preventDefault(){handled=true},...opts});
+    return handled;
+  }
   replaceChildren(child){this.child=child}
   querySelector(id) {
     if(!this.nodes.has(id)) this.nodes.set(id,new Element());
@@ -129,4 +134,54 @@ assert.match(output,/要点甲/);
 assert.match(output,/href="#sr-q-1"/);
 assert(!/个人作答|应判为等价|<script>|<img>|data-study=/.test(output));
 close();
+// Keyboard interaction must survive replacing the current question's DOM.
+delete work.progress;
+const scrollBody={scrollTop:50};
+host.closest=selector=>selector==='.dialogBody'?scrollBody:null;
+close=open();view=host.child;
+assert.equal(scrollBody.scrollTop,0);
+assert(!view.key('1'));
+view.click('tab',2);
+assert(view.focused);
+assert.match(view.innerHTML,/1–3/);
+assert(!view.key('4'));
+assert(!view.key('1',{ctrlKey:true}));
+assert(!view.key('1',{target:{closest:()=>true}}));
+assert(view.key('2'));
+assert.equal(view.querySelector('[data-choice][value="1"]').checked,true);
+assert.equal(work.progress.answers[0].value,'1');
+assert(!view.key('Enter',{isComposing:true}));
+assert(!view.key('Enter',{keyCode:229}));
+assert(!view.key('Enter',{repeat:true}));
+assert.equal(work.progress.answers[0].stage,'edit');
+assert(view.key('Enter'));
+assert.equal(work.progress.answers[0].flag,1);
+assert(!view.key('1'));
+assert(!view.key('Enter',{repeat:true}));
+scrollBody.scrollTop=200;
+assert(view.key('Enter'));
+assert.equal(scrollBody.scrollTop,0);
+assert.equal(work.progress.index,1);
+assert.match(view.innerHTML,/Ctrl.*⌘.*Enter/);
+assert(view.querySelector('[data-draft]').focused);
+assert(!view.key('3'));
+view.write('CSV');
+assert(view.key('Enter',{ctrlKey:true}));
+assert(view.key('Enter'));
+view.write('长答');
+assert(!view.key('Enter'));
+assert(view.key('Enter',{metaKey:true}));
+assert.equal(work.progress.answers[2].stage,'self');
+for(const point of ['0','1'])view.change('[data-point]',{checked:true,dataset:{point}});
+assert(view.key('Enter',{metaKey:true}));
+assert.equal(work.progress.answers[2].stage,'done');
+assert(view.key('Enter'));
+assert.match(view.innerHTML,/本轮掌握 3 \/ 3/);
+assert(!view.key('Enter'));
+view.change('[data-filter]',{dataset:{filter:'key'},value:'0'});
+view.change('[data-filter]',{dataset:{filter:'kind'},value:'short'});
+assert.match(view.innerHTML,/没有题目/);
+assert(!view.key('Enter'));
+close();
+assert(!view.events.keydown);
 console.log('Study checks passed');

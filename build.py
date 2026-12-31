@@ -7,9 +7,9 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "index.html"
-STYLES = ("style", "viewers", "study", "workflow")
+STYLES = ("style", "viewers", "study", "workflow", "layout", "source-tools", "modal")
 SCRIPTS = ("core", "home", "sources", "chat", "models", "viewers", "reading",
-           "study", "studio", "workflow", "compose", "archive", "start")
+           "study", "studio", "workflow", "compose", "archive", "layout", "start")
 STAMP = re.compile(r"\n<!-- build-sha256: ([a-f0-9]{64}) -->\n?\Z")
 
 

@@ -8,6 +8,7 @@ function updateComposer(){
  $('scope').innerHTML=I('Files',14)+count+' 个来源'
  $('mode').innerHTML='<span>'+esc(manualMode()?'ChatGPT 网页':engine.model||engineName())+'</span>'+I('ChevronDown',14)
  $('account').innerHTML=`<span class="dot ${engineOK()?'ok':''}"></span><span>${manualMode()?'网页模式':esc(engineName())+(engineOK()?'':connection.checking?' · 连接中':' · 设置')}</span>${I('ChevronDown',15)}`
+ if($('account').classList){$('account').classList.toggle('is-ok',engineOK());$('account').classList.toggle('is-warn',!manualMode()&&!engineOK()&&!connection.checking)}
  $('account').title=manualMode()?'ChatGPT 网页':engineLabel()+' · '+modelCost()
  $('mode').title=$('account').title
  $('send').innerHTML=I(job?'Square':'ArrowUp',20)
@@ -147,12 +148,21 @@ function answerById(id){
 }
 Object.assign(actions,{
  account,login,send,stop,history,
- reconnect:async()=>{await checkStatus();if(modal.open)account()},
+ reconnect:async(_,button)=>{await checkStatus();if(button.isConnected&&modal.open)account()},
  jump:id=>{close();$('q-'+id).scrollIntoView({block:'start'})},
  clearTurns:()=>confirmBox('清空对话','已保存的笔记会保留。清空后无法恢复，确定继续吗？','清空',()=>{B.turns=[];save();drawChat()}),
  retry:id=>askMore(byId(B.turns,id).q),
  summary:()=>run('summary','概括所选来源的主题和它们之间的联系。','概览由两段组成，共约180字。使用简洁的 Markdown，无一级标题。每段引用原文片段。'),
- copyAnswer:id=>{const t=answerById(id);copyNote(t.body+refsText(t.refs,t.a||t.body))},
+ copyAnswer:async(id,el)=>{
+  const t=answerById(id),value=t.body+refsText(t.refs,t.body)
+  if(!await copy(value))return dialog('请选择并复制',`<textarea id="manual" readonly>${esc(value)}</textarea>`)
+  if(!el?.isConnected)return toast('已复制到剪贴板')
+  clearTimeout(el.copyTimer);el.innerHTML=I('Check',16);el.classList.add('copied')
+  el.title='已复制';el.setAttribute('aria-label',el.title)
+  el.copyTimer=setTimeout(()=>{
+   el.classList.remove('copied');el.innerHTML=I('Copy',16);el.title='复制内容';el.setAttribute('aria-label',el.title)
+  },1600)
+ },
  saveAnswer:id=>{
   const n=answerById(id)
   if(B.notes.some(x=>x.body===n.body))return toast('这条内容已经保存在笔记中')

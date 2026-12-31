@@ -1,17 +1,21 @@
 
-.top .obsidian{border-radius:30px;flex-shrink:0;box-shadow:var(--shadow)}
-.top .obsidian:hover{color:#8568d0;background:color-mix(in srgb,#9565db 9%,var(--panel))}
+.top .obsidian{border-radius:30px;flex-shrink:0;padding:7px 13px;box-shadow:var(--shadow)}
+.top .obsidian:hover{color:#7c57cc;background:color-mix(in srgb,#9565db 9%,var(--panel));border-color:color-mix(in srgb,#9565db 34%,var(--line))}
+.dark .top .obsidian:hover{color:#b9a1f7;border-color:color-mix(in srgb,#b9a1f7 38%,var(--line))}
 .top .bookSelect{overflow:hidden}
 .top .account span:not(.dot){max-width:min(18vw,158px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#autoRead{padding:12px 4px 6px;font-size:12px;line-height:1.5;color:var(--muted)}
-#autoRead label{font-size:13px;color:var(--ink);font-weight:530;cursor:pointer;margin-bottom:3px}
-#autoReadSwitch{width:30px;height:17px;border:0;background:var(--sub);border-radius:20px}
-#autoReadSwitch:after{content:"";border:none;width:13px;height:13px;background:white;display:block;position:absolute;left:2px;top:2px;transform:none;border-radius:50%;transition:transform .2s}
+#autoRead{margin-top:10px;padding:9px 11px;border-radius:11px;background:var(--tint);border:1px solid var(--line);font-size:12px;line-height:1.45;color:var(--muted)}
+#autoRead label{font-size:12.5px;color:var(--ink);font-weight:550;cursor:pointer;margin-bottom:2px}
+#autoReadSwitch{width:30px;height:17px;border:0;background:color-mix(in srgb,var(--sub) 82%,var(--line));border-radius:20px}
+#autoReadSwitch:after{content:"";border:none;width:13px;height:13px;background:white;display:block;position:absolute;left:2px;top:2px;transform:none;border-radius:50%;box-shadow:0 1px 2px #0002;transition:transform .2s}
 #autoReadSwitch:checked{background:var(--accent)}
 #autoReadSwitch:checked:after{transform:translateX(13px)}
 #autoReadSwitch:disabled{opacity:.5}
-.studyBtn.btn{color:var(--green);border:0;border-radius:30px;background:var(--soft);padding:7px 11px;font-size:13px;white-space:nowrap}
-.studyBtn.btn:hover{background:var(--accent);color:#fff}
+.sourceState{display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:550;margin-left:5px;vertical-align:middle;line-height:1.45}
+.sourceState.ok{color:var(--green);background:var(--soft)}
+.sourceState.err{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,var(--panel))}
+.studyBtn.btn{color:var(--green);border:1px solid color-mix(in srgb,var(--green) 18%,transparent);border-radius:30px;background:var(--soft);padding:6px 11px;font-size:12.5px;font-weight:560;white-space:nowrap}
+.studyBtn.btn:hover{background:var(--accent);border-color:transparent;color:#fff}
 .guideRow{margin:14px 0 7px}
 .guideRow .btn{padding:8px 10px}
 .importPrefs{border-radius:14px;background:var(--tint);display:grid;gap:12px;padding:14px 16px}
@@ -38,11 +42,12 @@
 .archiveMain .hint{font-size:12px}
 #checkText{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--tint);border-radius:12px;padding:20px}
 #archiveButtons{max-width:100%}
+#showPersonal{justify-self:start;padding-inline:2px}
 #vaultPicker{display:block}
 @media(min-width:761px){.archiveSide{max-height:65vh;overflow:auto;position:sticky;top:0}}
-@media(max-width:1100px){.top .topadd span{display:none}.top .topadd{padding:9px}.top{gap:7px}}
+
 @media(max-width:760px){
- .top .obsidian{padding:7px}.top .obsidian span{display:none}
+
  .archiveGrid{grid-template-columns:minmax(0,1fr);gap:16px}
  .archiveSide{max-height:31vh;overflow:auto}
  .archiveMain .row{align-items:flex-start;flex-wrap:wrap}
@@ -50,10 +55,13 @@
  .archiveMain .btn{padding:7px;font-size:12px}
  .guideRow .btn{font-size:12px}
 }
-@media(max-width:580px){.top{gap:3px}.top .obsidian,.top .topadd{padding:5px}.top .account{gap:4px}.top .bookSelect{flex:0 1 auto}.top .bookSelect span{max-width:24vw}.top .space{min-width:0}.importPrefs{padding:9px}.importPrefs .field select{font-size:13px;padding-inline:6px}}
-@media(max-width:400px){.top .account .i,.top .separator{display:none}.top .brand .logo{width:24px}.top .account{font-size:11px}.top .bookSelect{min-width:32px}.top .bookSelect span{max-width:20vw}.top .topadd{padding:3px}}
+@media(max-width:579px){
+ .importPrefs{padding:12px}
+ .importPrefs>.row:first-child{flex-direction:column;align-items:stretch}
+ .importPrefs .field select{font-size:16px}
+ .importPrefs>label .hint{width:100%;padding-left:26px}
+}
 
 
 body.notebookApp{position:fixed;inset:0;overflow:clip}
 .mode span{display:block;white-space:nowrap;max-width:min(22vw,154px);overflow:hidden;text-overflow:ellipsis}
-@media(max-width:400px){.mode span{max-width:19vw}}

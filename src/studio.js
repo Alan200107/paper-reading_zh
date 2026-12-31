@@ -107,7 +107,10 @@ function viewWork(id){
  if(!w)return
  dialog(w.title,`<div id="view"></div>`,iconBtn('deleteWork','Trash2','删除学习资料',id)+btn('来源','workSources','Files')+btn('Obsidian','archiveWork','ExternalLink')+'<div class="space"></div>'+(w.type==='cards'?btn('导出 CSV','cardsCsv','Table2'):'')+(w.type==='report'||w.type==='audio'?btn('Markdown','reportMd','Download'):'')+btn('导出 HTML','webExport','FileDown')+btn('完成','close','','primary'),'wide')
  const host=$('view')
- if(w.type==='study'&&w.issues?.length)host.insertAdjacentHTML('beforebegin',`<details class="hint"><summary>${w.issues.length} 项待核对</summary>${w.issues.map(esc).join('<br>')}</details>`)
+ if(w.type==='study'&&Array.isArray(w.issues)&&w.issues.length)
+  host.insertAdjacentHTML('beforebegin',`<details class="reviewNotice">
+   <summary>${I('TriangleAlert',16)}${w.issues.length} 项待核对${I('ChevronDown',15)}</summary>
+   <ul>${w.issues.map(issue=>'<li>'+esc(issue)+'</li>').join('')}</ul></details>`)
  actions.archiveWork=()=>openArchive({work:w})
  if(['study','map','cards','quiz','slides','audio'].includes(w.type))cleanup=(w.type==='study'?mountStudy:mountViewer)(host,w,text=>{
   const ids=new Set(w.refs.map(r=>r.id))

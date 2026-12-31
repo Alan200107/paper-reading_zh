@@ -68,7 +68,7 @@
 ```sh
 python3 -B build.py --check
 python3 -B -m unittest discover -s tests -q
-node --test tests/reading.cjs tests/study.cjs tests/compose.cjs tests/workflow.cjs
+node --test tests/reading.cjs tests/study.cjs tests/compose.cjs tests/workflow.cjs tests/source-tools.cjs tests/layout.cjs
 ```
 
 - 构建器从 `src/` 与 `vendor/` 生成单文件网页。可选的 `tests/import-files.cjs` 需要另备 Playwright 和 Chrome。第三方软件的许可文本包含在 `vendor/*.LICENSE` 和生成的 HTML 内。

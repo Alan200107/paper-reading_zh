@@ -23,7 +23,8 @@ function mountViewer(host, work, ask, save) {
     const wasFocused = view.contains(document.activeElement);
     view.innerHTML = html;
     if (wasFocused) ($v(focus || '.nv-main') || view).focus({preventScroll:true});
-    host.scrollTop = 0;
+    const bodyScroll = host.closest?.('.dialogBody') || host;
+    bodyScroll.scrollTop = 0;
   }
   function activate(e) {
     const item = e.target.closest('[data-nv]');

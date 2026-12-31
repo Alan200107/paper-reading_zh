@@ -114,6 +114,7 @@ function mountStudy(host,work,ask,save) {
   const s = progress;
   const viewer = document.createElement('div');
   viewer.className='sr';
+  viewer.tabIndex=-1;
   host.replaceChildren(viewer);
   const scroll = host.closest('.dialogBody') || host;
   const controller = new AbortController();
@@ -215,7 +216,7 @@ function mountStudy(host,work,ask,save) {
       return `<div class="sr-options">${q.options.map((opt,i)=>{
         const select=a.value===String(i), done=a.stage==='done';
         const cl=done ? i===q.correct?'sr-right':select?'sr-miss':'' : '';
-        return `<label class="${cl}"><input type="radio" name="study-choice" data-choice value="${i}"
+        return `<label class="${cl}"><input type="radio" name="study-choice" data-choice value="${i}" aria-keyshortcuts="${i+1}"
           ${select?'checked':''} ${done?'disabled':''}>
           <b>${studyLetter(i)}</b>${prose(opt)}
           ${cl?I(i===q.correct?'CheckCircle2':'CircleX',18):''}</label>`;
@@ -252,6 +253,15 @@ function mountStudy(host,work,ask,save) {
       ${missed?button('retryGroup','重练本轮错题','RotateCcw','primary'):button('all','返回全部题目','ArrowRight','primary')}</div>
     </div>`;
   }
+  function shortcutHint(q,a,nextLabel) {
+    const enter='<kbd>Enter</kbd>', submit='<kbd>Ctrl</kbd> / <kbd>⌘</kbd> + '+enter;
+    let hint;
+    if (a.stage==='done') hint=enter+' '+nextLabel;
+    else if (a.stage==='self') hint=submit+' 完成自评';
+    else if (q.kind==='choice') hint=`<kbd>1–${q.options.length}</kbd> 选择 · ${enter} 提交`;
+    else hint=submit+(q.kind==='short'?' 对照自评':' 提交');
+    return '<span class="sr-keys">'+hint+'</span>';
+  }
   function practice() {
     const group=filtered();
     if (!group.length) return filters()+`<div class="sr-end"><h3>当前筛选条件下没有题目</h3>${button('all','清除筛选','Filter')}</div>`;
@@ -270,13 +280,14 @@ function mountStudy(host,work,ask,save) {
       <div class="sr-status"><b>第 ${pos+1} / ${group.length} 题</b><span class="sr-round">${studyKind(q.kind)}</span>
       <span class="sr-small">${esc(q.key)}</span></div>
       ${scoreLine(group)}${studyPrompt(work,q)}${reviewQuestion(q,a)}
-      ${a.stage==='edit'?`<div class="sr-foot sr-submit">${button('reveal','不会，查看解析')}${submit}</div>`:''}
+      ${a.stage==='edit'?`<div class="sr-foot sr-submit">${shortcutHint(q,a,nextLabel)}${button('reveal','不会，查看解析')}${submit}</div>`:''}
       ${grading(q,a)}
       <div class="sr-foot sr-move">
         ${button('back','上一题','ChevronLeft','',-1,pos===0)}
         ${done?button('redo','重做','RotateCcw'):''}
         ${done?button('askQ','追问','MessageCircle'):''}
         <div class="space"></div>
+        ${a.stage!=='edit'?shortcutHint(q,a,nextLabel):''}
         ${nextLabel?button('next',nextLabel,'ArrowRight',done?'primary':''):''}
       </div>`;
   }
@@ -286,6 +297,8 @@ function mountStudy(host,work,ask,save) {
     const content = s.tab==='read'?guide():s.tab==='terms'?terms():s.tab==='mistakes'?mistakes():practice();
     viewer.innerHTML=header()+content;
     scroll.scrollTop=0;
+    // Re-rendering removes the focused button. Keep keyboard events scoped to this exercise.
+    if (s.tab==='practice') viewer.focus({preventScroll:true});
     if (focus==='feedback') {
       const node=get('.sr-review');
       node?.scrollIntoView({block:'nearest'});
@@ -384,11 +397,41 @@ function mountStudy(host,work,ask,save) {
     clearTimeout(timer);
     timer=setTimeout(persist,450);
   });
+  function choose(value) {
+    s.answers[s.index].value=value;
+    get('[data-study="submit"]').disabled=false;
+    persist();
+  }
   on('keydown',e=>{
-    if (e.key!=='Enter' || e.isComposing || e.keyCode===229 || !e.target.matches('[data-draft]')) return;
-    if (e.target.tagName==='TEXTAREA' && !e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    dispatch('submit');
+    if (s.tab!=='practice' || e.defaultPrevented || e.isComposing || e.keyCode===229 ||
+        e.altKey || e.shiftKey || e.repeat || e.target.closest('button,summary,select,a,[contenteditable]')) return;
+    if (e.key!=='Enter' && !/^[1-9]$/.test(e.key)) return;
+    const group=filtered();
+    if (!group.includes(s.index) || (s.finish && !pending(group).length)) return;
+    const q=qs[s.index], a=s.answers[s.index], command=e.ctrlKey || e.metaKey;
+    if (e.key!=='Enter') {
+      if (q.kind!=='choice' || a.stage!=='edit' || command) return;
+      const index=Number(e.key)-1;
+      if (index>=q.options.length) return;
+      const radio=get(`[data-choice][value="${index}"]`);
+      if (!radio || radio.disabled) return;
+      e.preventDefault();
+      radio.checked=true;
+      radio.focus();
+      choose(String(index));
+      return;
+    }
+    if (a.stage==='done' && !command) {
+      e.preventDefault();
+      dispatch('next');
+      get('[data-draft]')?.focus({preventScroll:true});
+    } else if (a.stage==='self' && command) {
+      e.preventDefault();
+      dispatch('evaluate');
+    } else if (a.stage==='edit' && (command || q.kind==='choice' || q.kind==='blank')) {
+      e.preventDefault();
+      dispatch('submit');
+    }
   });
   on('change',e=>{
     const input=e.target, a=s.answers[s.index];
@@ -404,9 +447,7 @@ function mountStudy(host,work,ask,save) {
       persist();
       paint();
     } else if (input.matches('[data-choice]') && input.checked) {
-      a.value=input.value;
-      get('[data-study="submit"]').disabled=false;
-      persist();
+      choose(input.value);
     } else if (input.matches('[data-point]')) {
       a.checks[Number(input.dataset.point)]=input.checked;
       get('.sr-tally').textContent=a.checks.filter(Boolean).length+' / '+a.checks.length;

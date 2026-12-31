@@ -35,18 +35,18 @@ async function openArchive(focus={}){
   sets.get(item.group).push(`<label class="row"><input type="checkbox" data-piece="${index}" ${item.checked?'checked':''}><span>${esc(item.label)}</span></label>`)
  }
  dialog('输出到 Obsidian',`<div class="archiveGrid" id="archiveGrid">
- <div class="archiveSide">
+ <div class="archiveSide" tabindex="-1">
   <h3>${sources.length>1?'系列笔记 · '+sources.length+' 份来源':sources.length?'单篇笔记':'独立笔记'}</h3>
   <p class="hint">${sources.length?esc(short(sources.map(s=>s.title).join('、'),128)):'未关联原文'} </p>
   <div id="archiveItems">${[...sets].map(([group,rows])=>'<h4>'+esc(group)+'</h4>'+rows.join('')).join('')||'<p class="hint">此来源还没有导读或笔记。可直接填写正文，或先用工作室生成。</p>'}</div>
  </div>
- <div class="form archiveMain">
+ <div class="form archiveMain" tabindex="-1">
   <div class="row">${field('知识库','<span id="vaultPicker">正在读取…</span>')}${field('笔记类型',select('vaultKind',{paper:'论文',article:'文章',repo:'项目',conversation:'对话',series:'系列笔记'},kind))}</div>
   <div class="row">${field('库内文件夹',input('vaultDir','','留空放到库的根目录',800))}${field('笔记标题',input('vaultTitle',archiveLine(title).replace(/\.(?:md|pdf|docx?|txt|html?)$/i,''),'请输入标题',500))}</div>
   <div class="row wrap"><strong>Markdown 草稿</strong><span class="space"></span>${btn('重新汇总','recompose','RefreshCw')}${manualMode()?'':btn('AI 综合结论','distill','Sparkles')}</div>
   <p class="hint" id="archiveTip">本机汇总不消耗额度。${manualMode()?'':'「AI 综合结论」将导读区发送给 '+esc(engineLabel())+'，额外生成一次。'}个人笔记单独保留。</p>
   <div id="distilled" hidden>${field('综合结论','<textarea id="shortDraft" rows="4"></textarea>')}</div>
-  ${field('导读与选中资料','<textarea id="archiveDraft" rows="11" placeholder="勾选左侧资料，或输入一段 Markdown 总结"></textarea>')}
+  ${field('导读与选中资料','<textarea id="archiveDraft" rows="11" placeholder="勾选资料，或输入一段 Markdown 总结"></textarea>')}
   <button class="plain" id="showPersonal" type="button">${I('Plus',15)} 写下我的理解与疑问</button>
   <div id="personalSection" hidden>${field('我的笔记 · 不参与 AI 综合','<textarea id="personalDraft" rows="4"></textarea>')}</div>
   <p class="hint" id="vaultHint"></p>
@@ -54,29 +54,56 @@ async function openArchive(focus={}){
  <div id="archiveCheck" hidden><div class="callout" id="checkMsg"></div><pre id="checkText"></pre></div>
  <p class="hint danger" id="archiveErr" role="alert"></p>`,'<div class="row wrap" id="archiveButtons"></div>','wide archiveDialog')
  const grid=$('archiveGrid'),area=$('archiveDraft'),personal=$('personalDraft'),digest=$('shortDraft'),kindPicker=$('vaultKind'),folder=$('vaultDir')
- let vaults=[],direct=false,keywords=[],dirty=false,preview=null,payload=null,busy=false
+ let vaults=[],direct=false,keywords=[],preview=null,payload=null,busy=false
  const alive=()=>grid.isConnected&&modal.open
  const message=s=>{if(alive())$('archiveErr').textContent=s}
  const chosen=()=>items.filter((x,i)=>grid.querySelector('[data-piece="'+i+'"]').checked)
- const mainButtons=()=>{$('archiveButtons').innerHTML=btn('下载 Markdown','saveArchive','Download')+btn(direct?'预览写入':'预览','previewArchive','Eye','primary')}
+ // The desktop view keeps both columns visible. Narrow views show one step at
+ // a time, retaining the original controls and their drafts when moving back.
+ const steps=document.createElement('ol')
+ steps.className='archiveSteps'
+ steps.setAttribute('aria-label','导出步骤')
+ steps.innerHTML=['勾选内容','编辑草稿','预览写入'].map((label,i)=>
+  `<li><span>${i+1}</span>${label}${i<2?I('ChevronRight',14):''}</li>`).join('')
+ modal.querySelector('.dialogHead').after(steps)
+ function setStep(index,focus=false){
+  grid.dataset.step=$('archiveButtons').dataset.step=index
+  Array.from(steps.children).forEach((item,i)=>{
+   if(index===i+1)item.setAttribute('aria-current','step')
+   else item.removeAttribute('aria-current')
+   item.classList.toggle('done',i+1<index)
+  })
+  modal.querySelector('.dialogBody').scrollTop=0
+  if(focus)grid.querySelector(index===1?'.archiveSide':'.archiveMain').focus({preventScroll:true})
+ }
+ setStep(items.length?1:2)
+ actions.archiveChoose=()=>setStep(1,true)
+ actions.archiveEdit=()=>setStep(2,true)
+ function mainButtons(){
+  $('archiveButtons').innerHTML=(items.length?btn('勾选内容','archiveChoose','ArrowLeft','archiveChoose'):'')+
+   btn('下载 Markdown','saveArchive','Download')+btn('编辑草稿','archiveEdit','ArrowRight','primary archiveEdit')+
+   btn(direct?'预览写入':'预览','previewArchive','Eye','primary archivePreview')
+ }
  function assemble(){
   const data=composeArchive(chosen().map(x=>({...x,checked:true})))
   keywords=data.keywords.map(k=>archiveLine(k,120)).filter(Boolean).slice(0,100)
-  area.value=data.ai;personal.value=data.personal;digest.value='';$('distilled').hidden=true
-  $('personalSection').hidden=!data.personal;$('showPersonal').hidden=!!data.personal;dirty=false
+  area.value=area.defaultValue=data.ai;personal.value=personal.defaultValue=data.personal
+  digest.value=digest.defaultValue='';$('distilled').hidden=true
+  $('personalSection').hidden=!data.personal;$('showPersonal').hidden=!!data.personal
  }
- function resetDraft(){
-  if(dirty&&!window.confirm('重新汇总会替换你在本窗口修改的草稿。确定继续吗？'))return false
+ async function resetDraft(origin){
+  if([area,personal,digest].some(dialogFieldEdited)&&
+    !await confirmInPlace('重新汇总草稿','将按勾选内容重新汇总，替换当前草稿、个人摘记和综合结论。','重新汇总',origin))return false
+  if(!alive())return false
   assemble();message('');return true
  }
- grid.querySelectorAll('[data-piece]').forEach(el=>el.onchange=()=>{if(!resetDraft())el.checked=!el.checked})
- for(const el of [area,personal,digest])el.oninput=()=>{dirty=true}
+ grid.querySelectorAll('[data-piece]').forEach(el=>el.onchange=async()=>{if(!await resetDraft(el))el.checked=!el.checked})
  $('showPersonal').onclick=()=>{$('personalSection').hidden=false;$('showPersonal').hidden=true;personal.focus()}
- actions.recompose=resetDraft
+ actions.recompose=(_,button)=>resetDraft(button)
  assemble()
  function changeDir(){
   const target=vaults.find(v=>v.id===$('vaultId')?.value)
-  folder.value=(target?.llm||(!direct&&$('vaultName')?.value==='LLM'))?notebookFolders[kindPicker.value]:'阅读笔记'
+  folder.value=folder.defaultValue=(target?.llm||(!direct&&$('vaultName')?.value==='LLM'))?notebookFolders[kindPicker.value]:'阅读笔记'
  }
  kindPicker.onchange=changeDir
  const guideText=()=>[txt(digest.value)?'## 综合结论\n\n'+txt(digest.value):'',txt(area.value)].filter(Boolean).join('\n\n')
@@ -84,31 +111,35 @@ async function openArchive(focus={}){
  const markdown=()=>['# '+txt($('vaultTitle').value),...sources.map(s=>'- '+archiveLine(s.title)+(webUrl(s.url)?'　<'+webUrl(s.url)+'>':'')),body()].join('\n\n')
  function block(active){
   busy=active
+  grid.setAttribute('aria-busy',String(active))
   modal.querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=active)
  }
- actions.distill=async()=>{
+ actions.distill=async(_,button)=>{
   if(busy||job)return
   const text=txt(area.value)
   if(!text)return message('请先选中导读、工作室资料或对话。')
   if(!engineOK())return message('请先在右上角设置模型。也可以直接预览当前草稿。')
-  if(txt(digest.value)&&!window.confirm('将重新生成并替换上次的综合结论，继续吗？'))return
+  if(txt(digest.value)&&!await confirmInPlace('重新生成综合结论','将再向当前模型发送一次导读区的内容。生成成功后会替换已有结论。','重新生成',button))return
+  if(!alive()||busy||job)return
   const req={id:uid(),type:'digest',prompt:archivePrompt(text),refs:[],label:'正在汇总笔记'}
   if(req.prompt.length>99000)return message('内容过长，请减少勾选项后再试。')
-  job=req;block(true);message('');drawChat()
-  $('archiveButtons').innerHTML=I('LoaderCircle',16,'spin')+'正在生成综合结论…'+btn('停止','stop','Square')
+  job=req;block(true);message('')
+  $('archiveButtons').innerHTML=I('LoaderCircle',16,'spin')+'正在生成综合结论 · <span id="digestElapsed"></span>'+btn('停止','stop','Square')
+  drawChat()
   try{
    const {answer}=await modelRequest(req)
    if(job!==req||!alive())return
-   digest.value=answer;dirty=true;$('distilled').hidden=false;digest.focus()
+   digest.value=answer;$('distilled').hidden=false
   }catch(e){message(e.message)}
-  finally{if(job===req)job=null;drawChat();if(alive()){block(false);mainButtons()}}
+  finally{if(job===req)job=null;drawChat();if(alive()){block(false);mainButtons();if(!$('distilled').hidden)digest.focus()}}
  }
  actions.saveArchive=()=>download(txt($('vaultTitle').value)+'.md',preview?.markdown||markdown(),'text/markdown')
- actions.archiveBack=()=>{preview=null;payload=null;grid.hidden=false;$('archiveCheck').hidden=true;message('');mainButtons()}
+ actions.archiveBack=()=>{preview=null;payload=null;grid.hidden=false;$('archiveCheck').hidden=true;message('');mainButtons();setStep(2,true)}
  function show(result){
   preview=result
   const status=result.status,ok=['created','updated','unchanged'].includes(status)
   grid.hidden=true;$('archiveCheck').hidden=false
+  grid.toggleAttribute('data-archive-saved',ok)
   const info={
    manual:'可复制到剪贴板并请求 Obsidian 新建，无法在这里验证写入结果。',
    new:'确认后新建这份笔记。',created:'已创建笔记并回读核对。',updated:'已更新笔记并回读核对，保留原有个人区。',
@@ -120,7 +151,7 @@ async function openArchive(focus={}){
   $('archiveButtons').innerHTML=(ok?btn('完成','close'):btn('返回编辑','archiveBack','ArrowLeft'))+btn('下载 Markdown','saveArchive','Download')+
    (status==='manual'?btn('复制并打开 Obsidian','sendUri','ExternalLink','primary'):status==='new'||result.canUpdate?
     btn(result.canUpdate?(payload.body?'确认更新导读':'确认追加摘记'):'确认写入','writeArchive','Check','primary'):result.uri?btn('在 Obsidian 中打开','openWritten','ExternalLink','primary'):'')
-  modal.querySelector('.dialogBody').scrollTop=0
+  setStep(3)
  }
  actions.previewArchive=async()=>{
   if(busy||job)return

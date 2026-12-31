@@ -65,3 +65,14 @@ test('Stable file identity, summary privacy, sensible destination type, compact 
  assert.equal(composed[0].split('第 2 页').length-1,1)
 })
 
+test('Standalone reading uses a radio group and explains manual sending without promising Codex usage',()=>{
+ const run=fixture()
+ assert.match(run('importControls({auto:true})'),/id="readNow" checked/)
+ run('hasBridge=false;chooseReading(material)')
+ assert.doesNotMatch(run('importControls({auto:true})'),/id="readNow"/)
+ const body=run('errors.at(-1)[1]')
+ assert.equal((body.match(/type="radio"/g)||[]).length,2)
+ assert.match(body,/ChatGPT 网页手动发送/)
+ assert.doesNotMatch(body,/Codex 额度/)
+ assert.equal(run('calls.length'),0)
+})

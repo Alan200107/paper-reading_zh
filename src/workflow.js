@@ -3,7 +3,11 @@ const materialTypes={auto:'自动识别材料',paper:'论文',article:'文章',r
 let readingBusy=null
 function drawAutoControl(){
  const active=!manualMode()&&state.autoRead!==false
- $('autoRead').innerHTML=`<label class="row"><span>导入后自动精读</span><span class="space"></span><input type="checkbox" role="switch" aria-label="导入后自动精读" id="autoReadSwitch" ${active?'checked':''} ${manualMode()?'disabled':''}></label><div>${manualMode()?'网页模式可在工作室手动精读':active?'逐篇发送给 '+esc(engineName())+' · 每篇一次':'仅导入，稍后可在工作室精读'}</div>`
+ if(manualMode()){
+  $('autoRead').innerHTML=`<button class="manualHint" data-act="account" title="查看模型与连接">${I('Globe',14)}网页模式 · 手动精读${I('ChevronRight',13)}</button>`
+  return
+ }
+ $('autoRead').innerHTML=`<label class="row"><span>导入后自动精读</span><span class="space"></span><input type="checkbox" role="switch" aria-label="导入后自动精读" id="autoReadSwitch" ${active?'checked':''} ></label><div>${active?'逐篇发送给 '+esc(engineName()):'仅导入，稍后在工作室精读'}</div>`
  $('autoReadSwitch').onchange=e=>{state.autoRead=e.target.checked;save();drawAutoControl()}
 }
 function importOptions(){
@@ -11,8 +15,9 @@ function importOptions(){
 }
 function importControls(opts){
  return `<div class="importPrefs"><div class="row">${field('存放位置',select('readTarget',{new:'每篇独立笔记本',same:'加入当前笔记本'},opts.separate?'new':'same'))}${field('精读方式',select('articleKind',materialTypes,opts.profile))}</div>
- <label class="row"><input type="checkbox" id="readNow" ${opts.auto?'checked':''} ${manualMode()?'disabled':''}>导入即精读<span class="hint">${esc(manualMode()?'网页模式请手动精读':modelCost())}</span></label>
- <p class="hint">一次生成三遍导读、自测、思维导图、闪卡和报告。由你决定何时写入 Obsidian。</p></div>`
+ ${manualMode()?'<p class="hint">导入后，在工作室选「一键精读」，再去 ChatGPT 网页发送提问并粘贴回答。</p>':
+ `<label class="row"><input type="checkbox" id="readNow" ${opts.auto?'checked':''}>导入即精读<span class="hint">${esc(modelCost())}</span></label>
+ <p class="hint">一次生成三遍导读、自测、思维导图、闪卡和报告。由你决定何时写入 Obsidian。</p>`}</div>`
 }
 function addRows(rows,fail=[],opts=importOptions()){
  const original=B,tasks=[]
@@ -40,7 +45,7 @@ function guideBlock(){
  if(!guide&&!sources.length)return ''
  const warning=sources.find(s=>s.readError)?.readError
  const pending=readingBusy?.tasks.some(t=>t.book===B)
- const issue=guide?.issues?.length?`<details class="hint"><summary>${guide.issues.length} 项待核对</summary>${guide.issues.map(esc).join('<br>')}</details>`:''
+ const issue=guide?.issues?.length?`<details class="reviewNotice"><summary>${I('TriangleAlert',16)}${guide.issues.length} 项待核对${I('ChevronDown',15)}</summary><ul>${guide.issues.map(i=>'<li>'+esc(i)+'</li>').join('')}</ul></details>`:''
  const controls=guide?['study','map','cards','report'].map(k=>{
   const w=B.works.find(x=>x.group===guide.group&&x.type===k)
   return w?btn(k==='study'?'开始精读':themes[k][0],'view',themes[k][1],k==='study'?'primary':'',w.id):''
@@ -111,16 +116,20 @@ async function runReading(tasks){
   if(done)$('feed').scrollTop=0
  }
 }
-actions.study=()=>{
+actions.study=()=>chooseReading(selected())
+actions.studySource=id=>{
+ const source=byId(B.sources,id)
+ if(source)chooseReading([source])
+}
+function chooseReading(sources){
  if(job||readingBusy)return toast('请等待当前生成结束')
- const sources=selected()
  if(!sources.length)return actions.scope()
  const repeat=sources.filter(s=>B.works.some(w=>w.type==='study'&&w.refs[0]?.id===s.id))
  dialog('一键精读',`<div class="form">
  <p>每份材料独立分析，生成三遍导读、关键词、自测题、思维导图、闪卡与报告。错题会随练习记录在本机。</p>
  ${field('阅读方式',select('profile',materialTypes,sources.length===1?sources[0].profile||'auto':'auto'))}
- ${sources.map((s,i)=>`<label class="row"><input type="${manualMode()?'radio':'checkbox'}" name="toRead" value="${i}" ${(manualMode()?i===0:!repeat.includes(s)||sources.length===repeat.length)?'checked':''}>${esc(s.title)}${repeat.includes(s)?' · 已精读':''}</label>`).join('')}
- <div class="callout">${esc(modelCost())}${manualMode()?'，每次限一篇。':'，每篇一次请求。'}已精读的材料会另存新版，旧版和练习进度保留。</div></div>`,btn('取消','close')+btn(manualMode()?'准备提问':'开始精读','beginReading','BookOpen','primary'))
+ ${sources.map((s,i)=>`<label class="row readingOption"><input type="${manualMode()?'radio':'checkbox'}" name="toRead" value="${i}" ${(manualMode()?i===0:!repeat.includes(s)||sources.length===repeat.length)?'checked':''}>${esc(s.title)}${repeat.includes(s)?' · 已精读':''}</label>`).join('')}
+ <div class="callout">${manualMode()?'请到 ChatGPT 网页手动发送提问，再粘贴回答。每次限一篇。':esc(modelCost())+'，每篇一次请求。'}已精读的材料会另存新版，旧版和练习进度保留。</div></div>`,btn('取消','close')+btn(manualMode()?'准备提问':'开始精读','beginReading','BookOpen','primary'))
  actions.beginReading=()=>{
   const tasks=[...modal.querySelectorAll('[name="toRead"]:checked')].map(e=>({book:B,source:sources[+e.value],profile:$('profile').value}))
   if(!tasks.length)return toast('请至少选择一份材料')

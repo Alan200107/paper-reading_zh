@@ -1,0 +1,42 @@
+/* A short, stacked confirmation leaves the editor underneath intact. */
+.inlineConfirm{width:min(422px,92vw)}
+.inlineConfirm .dialogBody{line-height:1.8}
+.inlineConfirm .btn.danger{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 8%,var(--panel))}
+.inlineConfirm .btn.danger:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--panel))}
+
+.reviewNotice{--notice:#865311;background:color-mix(in srgb,#eba62e 12%,var(--panel));color:var(--notice);border:1px solid color-mix(in srgb,#d49a32 40%,var(--line));border-radius:12px;margin-bottom:14px;font-size:13px;line-height:1.7}
+.dark .reviewNotice{--notice:#f4d08a}
+.reviewNotice summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:560;border-radius:inherit}
+.reviewNotice summary::-webkit-details-marker{display:none}
+.reviewNotice summary svg:last-child{margin-left:auto}
+.reviewNotice[open] summary svg:last-child{transform:rotate(180deg)}
+.reviewNotice ul{padding:0 20px 13px 38px;color:var(--ink)}
+.reviewNotice li+li{margin-top:5px}
+.reviewNotice li::marker{color:var(--notice)}
+
+.archiveSteps,#archiveButtons .archiveChoose,#archiveButtons .archiveEdit{display:none}
+@media(max-width:760px){
+ .archiveSteps{display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,14px);flex-shrink:0;list-style:none;margin:0;padding:11px 8px;border-bottom:1px solid var(--line);font-size:clamp(11px,3.3vw,13px)}
+ .archiveSteps li{display:flex;align-items:center;gap:4px;color:var(--muted);white-space:nowrap}
+ .archiveSteps li span{display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--tint);font-weight:600;font-variant-numeric:tabular-nums}
+ .archiveSteps li svg{margin-left:3px;color:var(--sub)}
+ .archiveSteps li[aria-current]{font-weight:600;color:var(--green)}
+ .archiveSteps li[aria-current] span{color:white;background:var(--accent)}
+ .archiveSteps .done span{color:var(--green);background:var(--soft)}
+ .archiveGrid[data-step="1"] .archiveMain,.archiveGrid[data-step="2"] .archiveSide,
+ #archiveButtons[data-step="1"] .archivePreview{display:none}
+ .archiveGrid .archiveSide{max-height:none;overflow:visible}
+ .archiveGrid .archiveSide label{min-height:36px}
+ #archiveButtons[data-step="1"] .archiveEdit,#archiveButtons[data-step="2"] .archiveChoose{display:inline-flex}
+ .archiveDialog .dialogFoot{padding-inline:10px}
+ #archiveButtons{gap:6px;justify-content:flex-end}
+ #archiveButtons .btn{font-size:12px;padding:9px}
+}
+@media(max-width:430px){
+ #archiveButtons .btn svg{display:none}
+ #archiveButtons .btn{padding-inline:7px}
+}
+@media(max-width:340px){
+ .archiveSteps li svg{display:none}
+ .archiveSteps{justify-content:space-evenly}
+}

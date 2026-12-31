@@ -1,0 +1,109 @@
+/* Keep the title and the selection control in place while exposing row shortcuts. */
+.source { position:relative }
+.sourceQuick {
+  position:absolute;
+  inset:auto 34px 3px 46px;
+  display:flex;
+  align-items:center;
+  gap:3px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .14s;
+}
+.sourceQuick button {
+  padding:4px 7px;
+  border-radius:6px;
+  color:var(--muted);
+  gap:4px;
+  min-height:25px;
+  font-size:12px;
+}
+.sourceQuick button span { display:none }
+.sourceQuick button:hover,.sourceQuick button:focus-visible {
+  color:var(--green);
+  background:var(--panel);
+  box-shadow:var(--shadow);
+}
+.source:focus-within { background:var(--tint) }
+.source:is(:hover,:focus-within) .entry small { opacity:0 }
+.source:is(:hover,:focus-within) .sourceQuick { opacity:1;pointer-events:auto }
+@media(hover:none) {
+  .source { display:grid;grid-template-columns:minmax(0,1fr) 17px;row-gap:0 }
+  .sourceQuick {
+    grid-column:1/-1;
+    position:static;
+    justify-content:space-between;
+    opacity:1;
+    pointer-events:auto;
+    border-top:1px solid var(--line);
+    padding:2px 0 4px;
+  }
+  .sourceQuick button { min-height:34px;padding:5px 4px }
+  .sourceQuick button span { display:inline }
+  .source:is(:hover,:focus-within) .entry small { opacity:1 }
+}
+
+/* Shared by the source viewer and the citation layer. Only .dialogBody scrolls. */
+.sourceDialog .dialogHead { border-bottom:0;padding-bottom:10px }
+.sourceDialog .dialogBody { padding-top:12px;overflow-anchor:none }
+.sourceDialog .dialogBody .excerpts { padding-top:0 }
+.sourceDialog .dialogBody .excerpts:not(:first-child) { padding-top:10px }
+.sourceTools {
+  padding:0 22px 12px;
+  flex:none;
+  border-bottom:1px solid var(--line);
+}
+.sourceFind {
+  gap:1px;
+  background:var(--tint);
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:2px 4px 2px 11px;
+  color:var(--muted);
+}
+.sourceFind:focus-within {
+  border-color:var(--green);
+  box-shadow:0 0 0 3px var(--soft);
+}
+.sourceFind label { display:flex;align-items:center;flex:1;min-width:0;gap:8px }
+.sourceFind input[type=search],.sourceFind input[type=search]:focus {
+  padding:6px 0;
+  color:var(--ink);
+  background:none;
+  font-size:14px;
+  border:0;
+  box-shadow:none;
+}
+.sourceFind output { margin-inline:5px;font-size:12px;font-variant-numeric:tabular-nums }
+.sourceFind .iconbutton:hover:not(:disabled) { background:var(--panel) }
+.sourceCommands { gap:8px;padding-top:10px }
+.sourceCommands select {
+  width:auto;
+  padding:6px 8px;
+  font-variant-numeric:tabular-nums;
+  font-size:13px;
+}
+.sourceCommands .sourceCopy { color:var(--green);padding:7px 10px }
+.sourceNotice:not(:empty) { margin-top:8px;color:var(--green) }
+.sourceNotice textarea { max-height:100px;min-height:60px }
+.sourceDialog .excerpts pre { user-select:text;-webkit-user-select:text }
+.sourceDialog .excerpts mark { box-decoration-break:clone;-webkit-box-decoration-break:clone }
+@media(max-width:650px) {
+  .sourceTools { padding:0 14px 10px }
+  .sourceFind input[type=search] { font-size:16px }
+  .sourceCommands { gap:5px }
+  .sourceCommands select,.sourceCommands .sourceCopy,.sourceCommands .sourceAnchor {
+    font-size:12px;
+    min-height:34px;
+    padding-inline:5px;
+    gap:4px;
+  }
+}
+@media(max-width:390px) {
+  .sourceCommands .sourceAnchor svg,.sourceCommands .sourceCopy svg { display:none }
+}
+@media(max-height:480px) {
+  .sourceDialog .dialogHead,.sourceDialog .dialogFoot { padding-block:6px }
+  .sourceTools { padding-bottom:6px }
+  .sourceCommands { padding-top:5px }
+}
