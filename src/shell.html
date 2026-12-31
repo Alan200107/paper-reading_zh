@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<title>Notebook · 论文精读</title>
+<!--
+  自定义设置
+  用文本编辑器修改下面的文字和颜色，保存为 UTF-8 后刷新即可，无需构建。
+  搜索「界面结构」修改 HTML。搜索 src/reading.js 或 src/studio.js 修改生成规则。
+  资料和复习进度保存在浏览器中。不要把个人资料、API Key 写入此文件。
+-->
+<script>
+window.notebookDefaults = {
+  name: "Notebook",                      // 左上角名称
+  firstBook: "我的研究笔记",              // 首次使用时创建的笔记本
+  autoRead: true,                         // 本机服务下导入后自动精读，可改为 false
+  readingFocus: ""                        // 例如 "解释公式直觉，重点检查消融实验"
+}
+</script>
+<style id="customTheme">
+  :root:not(.dark) {
+    --green: #087859;    /* 主文字强调色 */
+    --accent: #0a8765;   /* 主按钮 */
+    --soft: #e6f5ef;     /* 选中背景 */
+    --bg: #f3f6f4;       /* 页面背景 */
+  }
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23098167'/%3E%3Cpath fill='white' d='M7 10 Q13 10 19 14 V32 Q13 28 7 28ZM21 14 Q28 10 33 10V28 Q26 28 21 32Z'/%3E%3C/svg%3E">
+<style id="appStyles">/*APP*/</style>
+</head>
+<body class="notebookApp">
+<!-- 界面结构 · 顶部工具栏，左侧来源，中间对话，右侧工作室 -->
+<header class="top">
+  <button class="brand" data-act="library" aria-label="我的笔记本" title="我的笔记本">
+    <svg viewBox="0 0 40 40" class="logo" fill="none"><path fill="#0a876c" d="M3 10c0-1 .8-1.7 2-1.5 5 .9 9.4 2.7 13.5 6v21A26 26 0 0 0 4.5 30 1.7 1.7 0 0 1 3 28.3Z"/><path fill="#11a37e" d="M21.5 14.5c4-3 8.7-5 13.5-6 1-.2 2 .5 2 1.5v18.4a1.7 1.7 0 0 1-1.5 1.6 27 27 0 0 0-14 5.5Z"/><path fill="#70ceae" d="M20 11 11 6c-.4-.3-.3-1 .3-1.1 6.1-.8 12-.6 17.3 0 .7.1.8.9.3 1.1Z"/></svg>
+    <span id="appName">Notebook</span>
+  </button>
+  <span class="separator"></span>
+  <button data-act="library" class="bookSelect"><span id="bookName"></span><i data-i="ChevronDown"></i></button>
+  <div class="space"></div>
+  <button class="btn obsidian" data-act="archive" aria-label="输出到 Obsidian" title="输出到 Obsidian"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path fill="#7755cd" d="m14 1 6 5 2 11-9 6-10-4V8z"/><path fill="#b29cf6" d="M3 8 14 1 9 12 3 19z"/><path fill="#9c83ef" d="m9 12 11-6-6-5z"/><path fill="#5037a3" d="m9 12 4 11 9-6z"/></svg><span>Obsidian</span></button>
+  <button class="topadd btn" data-act="newBook" aria-label="新建笔记本"><i data-i="Plus"></i><span>新建笔记本</span></button>
+  <button class="iconbutton" data-act="export" title="导出与备份" aria-label="导出与备份"><i data-i="Download"></i></button>
+  <button class="iconbutton" data-act="settings" title="笔记本设置" aria-label="笔记本设置"><i data-i="Settings"></i></button>
+  <span class="separator"></span>
+  <button class="account" data-act="account" id="account">ChatGPT</button>
+</header>
+<nav class="mobile" id="mobile">
+  <button data-tab="left"><i data-i="Files"></i>来源</button>
+  <button data-tab="center"><i data-i="MessageCircle"></i>对话</button>
+  <button data-tab="right"><i data-i="LayoutGrid"></i>工作室</button>
+</nav>
+<main id="main" data-tab="center">
+  <aside id="left" class="panel">
+    <div class="panelHead"><h2>来源 <span class="badge" id="nSources"></span></h2><div class="space"></div>
+      <button class="iconbutton" data-act="search" title="搜索来源" aria-label="搜索来源"><i data-i="Search"></i></button>
+      <button class="iconbutton hideMobile" data-act="foldLeft" title="收起来源" aria-label="收起来源"><i data-i="PanelLeftClose"></i></button>
+    </div>
+    <div id="leftContent" class="scroll">
+      <button class="btn add" data-act="add"><i data-i="Plus"></i>添加来源</button>
+      <div id="autoRead"></div>
+      <div id="finder" hidden><input type="search" id="filter" placeholder="搜索标题或正文" aria-label="搜索标题或正文"></div>
+      <div id="files"></div>
+      <div class="subHead row"><h3>我的笔记</h3><span class="badge" id="nNotes"></span><div class="space"></div><button class="iconbutton" data-act="note" title="新建笔记" aria-label="新建笔记"><i data-i="Plus"></i></button></div>
+      <div id="notes"></div>
+    </div>
+    <button class="status" data-act="export" id="saved"></button>
+  </aside>
+  <section class="panel" id="center">
+    <div class="panelHead">
+      <button class="iconbutton openLeft" data-act="foldLeft" aria-label="展开来源"><i data-i="PanelLeftOpen"></i></button>
+      <h2>对话</h2><div class="space"></div>
+      <button class="iconbutton" data-act="config" title="对话偏好" aria-label="对话偏好"><i data-i="SlidersHorizontal"></i></button>
+      <button class="iconbutton" data-act="history" title="对话记录" aria-label="对话记录"><i data-i="History"></i></button>
+      <button class="iconbutton openRight" data-act="foldRight" aria-label="展开工作室"><i data-i="PanelRightOpen"></i></button>
+    </div>
+    <div class="scroll" id="feed"><div class="inner" id="chat"></div></div>
+    <div class="bottom inner">
+      <div id="composer">
+        <textarea rows="1" id="question" maxlength="6000" aria-label="提问" placeholder="基于所选来源提问…"></textarea>
+        <div class="row composerBar">
+          <button class="iconbutton" data-act="add" title="添加来源" aria-label="添加资料"><i data-i="Plus"></i></button>
+          <button class="chip" data-act="scope" id="scope"></button>
+          <div class="space"></div>
+          <button class="mode" data-act="account" id="mode"></button>
+          <button id="send" aria-label="发送" title="发送" data-act="send"><i data-i="ArrowUp"></i></button>
+        </div>
+      </div>
+      <div class="fine" id="fine">生成内容可能有误，请核对原文。</div>
+    </div>
+  </section>
+  <aside id="right" class="panel">
+    <div class="panelHead"><h2>工作室</h2><div class="space"></div><button class="btn studyBtn" data-act="study"><i data-i="BookOpen"></i>一键精读</button><button class="iconbutton hideMobile" data-act="foldRight" title="收起工作室" aria-label="收起工作室"><i data-i="PanelRightClose"></i></button></div>
+    <div class="scroll" id="studioContent">
+      <div id="tools"></div>
+      <div class="subHead row"><h3>学习资料</h3><span class="badge" id="nWorks"></span><div class="space"></div><button class="iconbutton" data-act="sort" title="切换排序" aria-label="切换排序"><i data-i="ArrowDown"></i></button></div>
+      <div id="works"></div>
+    </div>
+  </aside>
+</main>
+<dialog id="modal" aria-labelledby="dlgTitle"></dialog>
+<div id="drop" hidden><div><i data-i="Upload"></i>松开以选择导入方式</div></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="pickFiles" multiple hidden accept=".pdf,.docx,.md,.markdown,.csv,.tsv,.txt,.tex,.json,.log,.html,.htm">
+<input type="file" id="pickBackup" hidden accept=".json">
+<!--scripts-->
+<!-- 内嵌依赖与第三方许可 · 以下内容通常无需编辑 -->
+<style id="mathStyles">/*MATH*/</style>
+<!--vendor-->
+</body>
+</html>
